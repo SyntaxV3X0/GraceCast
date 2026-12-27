@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Stage } from "../core/Stage";
 import { mediaSrc, presentPages, resolveTheme } from "../core/slides";
 import type { MediaItem, OutputSlide, Presentation, ServiceItem, Song } from "../core/types";
@@ -105,6 +105,30 @@ export function Columns() {
   const previewTheme = resolveTheme(store.themes, store.service, item);
   const previewPages = item ? presentPages(item.pages, store.media) : [];
   const previewIndex = Math.min(store.previewPage, Math.max(0, previewPages.length - 1));
+  const thumbGrid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const grid = thumbGrid.current;
+    if (!grid) return;
+    const fit = () => {
+      const width = grid.querySelector(".thumb")?.clientWidth || 240;
+      grid.style.setProperty("--thumb-w", `${width}px`);
+      grid.querySelectorAll<HTMLElement>(".thumb-copy").forEach((copy) => {
+        const canvas = copy.closest(".thumb-canvas");
+        if (!(canvas instanceof HTMLElement)) return;
+        copy.style.fontSize = "";
+        const limit = Math.max(24, canvas.clientHeight - 10);
+        let size = parseFloat(getComputedStyle(copy).fontSize) || 12;
+        while (copy.scrollHeight > limit && size > 8) {
+          size -= 0.5;
+          copy.style.fontSize = `${size}px`;
+        }
+      });
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [item?.id, previewPages.length]);
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [slideEdit, setSlideEdit] = useState<{ index: number; title: string; text: string } | null>(null);
   const [slideBackground, setSlideBackground] = useState<number | null>(null);
@@ -233,7 +257,7 @@ export function Columns() {
           </div>
           <span className="count">{previewPages.length ? `${previewIndex + 1} / ${previewPages.length}` : "—"}</span>
         </header>
-        <div className="thumb-grid">
+        <div className="thumb-grid" ref={thumbGrid}>
           {previewPages.map((page, index) => {
             const look = sectionLook(page.title);
             const startsSection = index === 0 || previewPages[index - 1]?.title !== page.title;
@@ -382,12 +406,16 @@ export function Columns() {
           <span className={store.onAir ? "live-dot on-air" : "live-dot"}>Live</span>
         </header>
         <div className="live-list">
-          {store.live.pages.map((page, index) => (
-            <button type="button" key={`${page.title}-${index}`} className={index === store.live.pageIndex ? "live-row on" : "live-row"} onClick={() => store.jumpLive(index)}>
-              <b>{page.title || `Slide ${index + 1}`}</b>
-              <span>{page.lines.slice(0, 2).join(" / ")}</span>
-            </button>
-          ))}
+          {store.live.pages.map((page, index) => {
+            const previous = store.live.pages[index - 1];
+            const showTitle = page.kind !== "lyrics" || index === 0 || previous?.title !== page.title || previous?.kind !== "lyrics";
+            return (
+              <button type="button" key={`${page.title}-${index}`} className={index === store.live.pageIndex ? "live-row on" : "live-row"} onClick={() => store.jumpLive(index)}>
+                {showTitle && <b>{page.title || `Slide ${index + 1}`}</b>}
+                <span>{page.lines.slice(0, 2).join(" / ")}</span>
+              </button>
+            );
+          })}
           {!store.live.pages.length && <p className="empty">Press Live to send the preview to the screen.</p>}
         </div>
         <div className="splitter h live-split" role="separator" aria-orientation="horizontal" aria-label="Resize live preview" title="Drag to resize the live preview" onPointerDown={resizeMonitor} />

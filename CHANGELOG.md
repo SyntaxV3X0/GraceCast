@@ -21,6 +21,8 @@ All notable changes to GraceCast are listed here.
 - Double-clicking a Bible verse on the schedule no longer opens an edit field. Scripture text stays as added.
 - New opens the song editor on the new song. The lyrics start with Title and Verse 1.
 - Enter in the song editor keeps the cursor in place. A blank line starts a new slide, and a section name plus Enter starts that section.
+- Preview slides and their text resize with the Preview tab.
+- The live slide list shows a song part name once, then only the lyrics until the next part.
 
 ## 1.2.0 - 2026-12-22
 
