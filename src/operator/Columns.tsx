@@ -4,6 +4,7 @@ import { mediaSrc, presentPages, resolveTheme } from "../core/slides";
 import type { MediaItem, OutputSlide, Presentation, ServiceItem, Song } from "../core/types";
 import { dragSchedule, readDrop } from "./dnd";
 import { Hinted } from "./hints";
+import { MediaChoiceGrid } from "./mediaPick";
 import { useSanctuary } from "./store";
 
 function sectionLook(title?: string) {
@@ -107,19 +108,24 @@ export function Columns() {
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [slideEdit, setSlideEdit] = useState<{ index: number; title: string; text: string } | null>(null);
   const [slideBackground, setSlideBackground] = useState<number | null>(null);
+  const [songMenu, setSongMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [songBackground, setSongBackground] = useState<string | null>(null);
   const [dropSlide, setDropSlide] = useState<number | null>(null);
   const [dropBackground, setDropBackground] = useState<{ index: number; mediaId: string } | null>(null);
   const droppedMedia = dropBackground ? store.media.find((file) => file.id === dropBackground.mediaId) : undefined;
   useEffect(() => {
-    if (!slideMenu) return;
-    const close = () => setSlideMenu(null);
+    if (!slideMenu && !songMenu) return;
+    const close = () => {
+      setSlideMenu(null);
+      setSongMenu(null);
+    };
     window.addEventListener("pointerdown", close);
     window.addEventListener("scroll", close, true);
     return () => {
       window.removeEventListener("pointerdown", close);
       window.removeEventListener("scroll", close, true);
     };
-  }, [slideMenu]);
+  }, [slideMenu, songMenu]);
   const video = store.live.video ?? { playing: true, loop: true, volume: 1, muted: false };
   const livePage = store.live.pages[store.live.pageIndex];
   const liveVideo = !store.live.black && !store.live.logo && (livePage?.mediaKind === "video" || store.live.theme.backgroundKind === "video");
@@ -160,7 +166,17 @@ export function Columns() {
               className={`song-row${entry.id === store.previewItemId ? " on" : ""}${entry.id === store.editingItemId ? " editing" : ""}`}
               onClick={() => store.selectItem(entry.id)}
               onDoubleClick={() => store.openScheduleItem(entry.id)}
-              title="Double-click to edit"
+              onContextMenu={(event: MouseEvent) => {
+                if (entry.type !== "song") return;
+                event.preventDefault();
+                store.selectItem(entry.id);
+                setSongMenu({
+                  x: Math.min(event.clientX, window.innerWidth - 240),
+                  y: Math.min(event.clientY, window.innerHeight - 120),
+                  id: entry.id,
+                });
+              }}
+              title={entry.type === "song" ? "Right-click to update or change background" : "Double-click to edit"}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => { event.stopPropagation(); acceptDrop(event, entry.id); }}
             >
@@ -187,6 +203,26 @@ export function Columns() {
           })}
           {!store.service?.items.length && <p className="empty">Drop a song, scripture, or media item here.</p>}
         </div>
+        {songMenu && (
+          <div className="context-menu" style={{ left: songMenu.x, top: songMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
+            <button type="button" onClick={() => { store.openScheduleItem(songMenu.id); setSongMenu(null); }}>Update</button>
+            <button type="button" onClick={() => { setSongBackground(songMenu.id); setSongMenu(null); }}>Change background</button>
+          </div>
+        )}
+        {songBackground && (
+          <div className="notice-backdrop" role="presentation" onMouseDown={() => setSongBackground(null)}>
+            <div className="notice slide-edit" role="dialog" aria-modal="true" aria-labelledby="song-bg-title" onMouseDown={(event) => event.stopPropagation()}>
+              <strong id="song-bg-title">Song background</strong>
+              <MediaChoiceGrid
+                media={store.media}
+                selectedId={store.service?.items.find((entry) => entry.id === songBackground)?.pages.find((page) => page.backgroundMediaId)?.backgroundMediaId}
+                onTheme={() => { store.setSongItemBackground(songBackground, null); setSongBackground(null); }}
+                onPick={(id) => { store.setSongItemBackground(songBackground, id); setSongBackground(null); }}
+              />
+              <button type="button" className="btn" onClick={() => setSongBackground(null)}>Close</button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="panel preview-col">
@@ -305,13 +341,12 @@ export function Columns() {
                   onChange={(event) => store.updatePreviewSlide(slideBackground, { background: event.target.value, backgroundMediaId: null })}
                 />
               </label>
-              <div className="slide-bg-list">
-                <button type="button" className="btn" onClick={() => { store.updatePreviewSlide(slideBackground, { background: null, backgroundMediaId: null }); setSlideBackground(null); }}>Use theme background</button>
-                {store.media.map((file) => (
-                  <button type="button" key={file.id} className="btn" onClick={() => { store.updatePreviewSlide(slideBackground, { backgroundMediaId: file.id, background: null }); setSlideBackground(null); }}>{file.name}</button>
-                ))}
-              </div>
-              {!store.media.length && <p>Import an image or video in Media to use it here.</p>}
+              <MediaChoiceGrid
+                media={store.media}
+                selectedId={item?.pages[slideBackground]?.backgroundMediaId}
+                onTheme={() => { store.updatePreviewSlide(slideBackground, { background: null, backgroundMediaId: null }); setSlideBackground(null); }}
+                onPick={(id) => { store.updatePreviewSlide(slideBackground, { backgroundMediaId: id, background: null }); setSlideBackground(null); }}
+              />
               <button type="button" className="btn" onClick={() => setSlideBackground(null)}>Close</button>
             </div>
           </div>

@@ -210,6 +210,7 @@ export type SanctuaryApi = AppState & {
   createPresentation: () => void;
   saveTheme: (theme: Theme) => void;
   updatePreviewSlide: (pageIndex: number, patch: { title?: string; lines?: string[]; backgroundMediaId?: string | null; background?: string | null }) => void;
+  setSongItemBackground: (itemId: string, mediaId: string | null) => void;
   editingItem: ServiceItem | null;
   openScheduleItem: (id: string) => void;
   updateEditingItem: () => void;
@@ -646,6 +647,19 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
             presentation.title = presentation.title;
           }
         }
+        if (draft.live.liveItemId === item.id) {
+          draft.live.pages = presentPages(item.pages, draft.media);
+          paintLiveTheme(draft);
+        }
+      }),
+      setSongItemBackground: (itemId, mediaId) => patch((draft) => {
+        const item = serviceIn(draft)?.items.find((entry) => entry.id === itemId);
+        if (!item || item.type !== "song") return;
+        item.pages = item.pages.map((page) => ({
+          ...page,
+          backgroundMediaId: mediaId || undefined,
+          background: undefined,
+        }));
         if (draft.live.liveItemId === item.id) {
           draft.live.pages = presentPages(item.pages, draft.media);
           paintLiveTheme(draft);
