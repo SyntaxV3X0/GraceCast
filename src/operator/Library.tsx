@@ -203,16 +203,6 @@ function TrashIcon() {
 
 function Scriptures() {
   const store = useSanctuary();
-  const editing = store.editingItem?.type === "scripture" ? store.editingItem : null;
-  const [draft, setDraft] = useState("");
-  const [label, setLabel] = useState("");
-  const [loadedId, setLoadedId] = useState<string | null>(null);
-  const [updated, setUpdated] = useState(false);
-  if (editing && editing.id !== loadedId) {
-    setLoadedId(editing.id);
-    setLabel(editing.label);
-    setDraft(editing.pages.map((page) => page.lines.join("\n")).join("\n\n"));
-  }
   const [query, setQuery] = useState("John 3:16");
   const [hits, setHits] = useState<VerseHit[]>([]);
   const [total, setTotal] = useState(0);
@@ -322,18 +312,6 @@ function Scriptures() {
         ))}
       </div>
       <div className="editor">
-        {editing && (
-          <div className="section">
-            <div className="row-tools">
-              <input value={label} onChange={(event) => setLabel(event.target.value)} />
-              <Hinted text="Saves these verse changes onto the schedule item you opened.">
-                <button type="button" className="btn primary" onClick={() => { store.updateEditingScripture(label, draft); setUpdated(true); window.setTimeout(() => setUpdated(false), 1200); }}>{updated ? "Updated" : "Update"}</button>
-              </Hinted>
-            </div>
-            <textarea rows={6} value={draft} onChange={(event) => setDraft(event.target.value)} />
-            <p className="hint">A blank line starts a new slide.</p>
-          </div>
-        )}
         {currentBook && (
           <div className="chapter-row">
             {Array.from({ length: currentBook.chapters }, (_, index) => (
