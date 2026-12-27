@@ -37,7 +37,7 @@ function storagePath(name) {
 function readThemeColor() {
   try {
     const settings = JSON.parse(fs.readFileSync(path.join(dataDir(), "settings.json"), "utf8"));
-    return settings.themeMode === "light" ? "#e7edf4" : "#0e1014";
+    return settings.themeMode === "light" ? "#e6e6e6" : "#0e1014";
   } catch {
     return "#0e1014";
   }
@@ -246,20 +246,28 @@ app.whenReady().then(() => {
     sendLive(output);
   });
   ipcMain.handle("presentation:get", () => liveState);
-  ipcMain.handle("media:import", async () => {
-    const result = await dialog.showOpenDialog(operator, {
-      properties: ["openFile"],
-      filters: [{ name: "Media", extensions: ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mov"] }],
-    });
-    if (result.canceled || !result.filePaths[0]) return null;
-    const source = result.filePaths[0];
+  const MEDIA_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".mp4", ".webm", ".mov"]);
+  function importMediaFile(source) {
     const ext = path.extname(source).toLowerCase();
+    if (!MEDIA_EXTS.has(ext) || !fs.existsSync(source)) return null;
     const id = crypto.randomUUID();
     const filename = `${id}${ext}`;
     fs.mkdirSync(mediaDir(), { recursive: true });
     fs.copyFileSync(source, path.join(mediaDir(), filename));
     const kind = [".mp4", ".webm", ".mov"].includes(ext) ? "video" : "image";
     return { id, name: path.basename(source), kind, filename };
+  }
+  ipcMain.handle("media:import", async () => {
+    const result = await dialog.showOpenDialog(operator, {
+      properties: ["openFile", "multiSelections"],
+      filters: [{ name: "Media", extensions: ["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mov"] }],
+    });
+    if (result.canceled || !result.filePaths.length) return [];
+    return result.filePaths.map(importMediaFile).filter(Boolean);
+  });
+  ipcMain.handle("media:importPaths", (_event, paths) => {
+    if (!Array.isArray(paths)) return [];
+    return paths.filter((entry) => typeof entry === "string").map(importMediaFile).filter(Boolean);
   });
   ipcMain.handle("media:delete", (_event, filename) => {
     if (!filename || filename.includes("..") || /[\\/]/.test(filename)) return false;

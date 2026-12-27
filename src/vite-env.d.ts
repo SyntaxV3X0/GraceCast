@@ -11,7 +11,9 @@ interface SanctuaryDesktop {
   onMaximized: (callback: (maximized: boolean) => void) => () => void;
   readStorage: (name: string) => Promise<unknown>;
   writeStorage: (name: string, data: unknown) => Promise<boolean>;
-  importMedia: () => Promise<MediaItem | null>;
+  importMedia: () => Promise<MediaItem[]>;
+  importMediaPaths: (paths: string[]) => Promise<MediaItem[]>;
+  pathForFile: (file: File) => string;
   deleteMedia: (filename: string) => Promise<boolean>;
   listDisplays: () => Promise<DisplayInfo[]>;
   setDisplay: (id: number) => Promise<boolean>;

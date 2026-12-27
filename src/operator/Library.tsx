@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { DragEvent, MouseEvent } from "react";
 import {
   bibleCatalog,
   bibleVersionInfo,
@@ -18,7 +18,7 @@ import { BibleImport } from "./BibleImport";
 import type { LibraryTab, MediaItem, Presentation, Song, Theme, TransitionStyle } from "../core/types";
 import { mediaSrc } from "../core/slides";
 import { dragLibrary } from "./dnd";
-import { Hint, Hinted } from "./hints";
+import { Hinted } from "./hints";
 import { LyricBox } from "./LyricBox";
 import { useSanctuary } from "./store";
 
@@ -389,6 +389,8 @@ function keyOf(hit: VerseHit) {
 function MediaLibrary() {
   const store = useSanctuary();
   const [menu, setMenu] = useState<{ x: number; y: number; id: string } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!menu) return;
     const close = () => setMenu(null);
@@ -408,29 +410,46 @@ function MediaLibrary() {
     setMenu({ x: Math.min(event.clientX, window.innerWidth - 250), y: Math.min(event.clientY, window.innerHeight - 190), id });
   };
 
+  const pickFiles = () => {
+    if (window.sanctuary) void store.importMedia();
+    else fileRef.current?.click();
+  };
+  const onDropFiles = (event: DragEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    setDragging(false);
+    const files = Array.from(event.dataTransfer.files || []);
+    if (files.length) void store.importDroppedFiles(files);
+  };
+
   return (
     <div className="media-pane">
-      <div className="row-tools">
-        <Hinted text="Adds an image or video from your computer.">
-          <button type="button" className="btn primary" onClick={() => void store.importMedia()}>Import image or video</button>
+      <div className="media-import">
+        <Hinted text="Click to choose files, or drag files here to import them.">
+          <button
+            type="button"
+            className={dragging ? "media-drop on" : "media-drop"}
+            onClick={pickFiles}
+            onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}
+            onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; setDragging(true); }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDropFiles}
+          >
+            <span className="media-drop-mark" aria-hidden="true">+</span>
+            <span>Click or drag files here to import</span>
+          </button>
         </Hinted>
-        {!window.sanctuary && (
-          <Hinted text="Picks an image or video in the browser preview.">
-          <label className="btn">
-            Browse
-            <input
-              hidden
-              type="file"
-              accept="image/*,video/mp4,video/webm"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) store.addLocalFile(file);
-                event.target.value = "";
-              }}
-            />
-          </label>
-          </Hinted>
-        )}
+        <input
+          ref={fileRef}
+          hidden
+          type="file"
+          multiple
+          accept="image/*,video/mp4,video/webm,video/quicktime"
+          onChange={(event) => {
+            const files = Array.from(event.target.files || []);
+            if (files.length) void store.importDroppedFiles(files);
+            event.target.value = "";
+          }}
+        />
         <span className="hint">Drag a file onto a preview slide to use it as that slide's background. Right-click for logo, theme, or a song or scripture background.</span>
       </div>
       <MediaGroup title="Images" empty="No images yet." items={images} marksFor={(item) => mediaMarks(item, store, themeIds)} onMenu={openMenu} />
@@ -498,10 +517,11 @@ function MediaGroup({ title, empty, items, marksFor, onMenu }: {
                 )}
                 {marks.length > 0 && <span className="media-marks">{marks.map((mark) => <span key={mark}>{mark}</span>)}</span>}
                 <span className="media-actions">
-                  <Hint text="Removes this file from the library." />
-                  <button type="button" className="trash" aria-label={`Remove ${item.name}`} onClick={() => void store.removeMedia(item.id)}>
-                    <TrashIcon />
-                  </button>
+                  <Hinted text="Removes this file from the library.">
+                    <button type="button" className="trash" aria-label={`Remove ${item.name}`} onClick={() => void store.removeMedia(item.id)}>
+                      <TrashIcon />
+                    </button>
+                  </Hinted>
                 </span>
               </div>
             );

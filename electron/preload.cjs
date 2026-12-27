@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webUtils } = require("electron");
 
 contextBridge.exposeInMainWorld("sanctuary", {
   minimize() { ipcRenderer.send("window:minimize"); },
@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld("sanctuary", {
   readStorage(name) { return ipcRenderer.invoke("storage:read", name); },
   writeStorage(name, data) { return ipcRenderer.invoke("storage:write", name, data); },
   importMedia() { return ipcRenderer.invoke("media:import"); },
+  importMediaPaths(paths) { return ipcRenderer.invoke("media:importPaths", paths); },
+  pathForFile(file) { return webUtils.getPathForFile(file); },
   deleteMedia(filename) { return ipcRenderer.invoke("media:delete", filename); },
   listDisplays() { return ipcRenderer.invoke("displays:list"); },
   setDisplay(id) { return ipcRenderer.invoke("output:setDisplay", id); },

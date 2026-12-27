@@ -197,6 +197,7 @@ export type SanctuaryApi = AppState & {
   addMediaItem: (mediaId: string) => void;
   addScripture: (verses: VerseLike[], version?: BibleTranslation) => void;
   importMedia: () => Promise<void>;
+  importDroppedFiles: (files: File[]) => Promise<void>;
   addLocalFile: (file: File) => void;
   removeMedia: (id: string) => Promise<void>;
   saveSong: (song: Song) => void;
@@ -510,10 +511,26 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         draft.tab = "scriptures";
       }),
       importMedia: async () => {
-        let item: MediaItem | null = null;
-        if (window.sanctuary) item = await window.sanctuary.importMedia();
-        if (!item) return;
-        patch((draft) => { draft.media.push(item!); });
+        if (!window.sanctuary) return;
+        const items = await window.sanctuary.importMedia();
+        if (!items.length) return;
+        patch((draft) => { draft.media.push(...items); });
+      },
+      importDroppedFiles: async (files) => {
+        const mediaFiles = files.filter((file) => file.type.startsWith("image") || file.type.startsWith("video") || /\.(png|jpe?g|webp|gif|mp4|webm|mov)$/i.test(file.name));
+        if (!mediaFiles.length) return;
+        if (window.sanctuary) {
+          const paths = mediaFiles.map((file) => window.sanctuary?.pathForFile(file) || "").filter(Boolean);
+          const items = paths.length ? await window.sanctuary.importMediaPaths(paths) : [];
+          if (items.length) patch((draft) => { draft.media.push(...items); });
+          return;
+        }
+        patch((draft) => {
+          for (const file of mediaFiles) {
+            const kind = file.type.startsWith("video") || /\.(mp4|webm|mov)$/i.test(file.name) ? "video" : "image";
+            draft.media.push({ id: uid(), name: file.name, kind, filename: URL.createObjectURL(file) });
+          }
+        });
       },
       addLocalFile: (file) => patch((draft) => {
         const kind = file.type.startsWith("video") ? "video" : "image";

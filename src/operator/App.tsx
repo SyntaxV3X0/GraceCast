@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPoin
 import { formatClock, timerRemaining } from "../core/slides";
 import { Columns } from "./Columns";
 import { FeedbackButton } from "./Feedback";
-import { Hinted, HintsToggle } from "./hints";
+import { Hinted } from "./hints";
 import { Library } from "./Library";
 import { useSanctuary } from "./store";
 
@@ -118,7 +118,6 @@ export function App() {
       <header className="titlebar" onDoubleClick={() => window.sanctuary?.toggleMaximize()}>
         <div className="brand"><img className="logo" src={APP_LOGO} alt="" /> GraceCast</div>
         <div className="title-actions">
-          <HintsToggle />
           <FeedbackButton />
           <div className="win-btns">
             <button type="button" aria-label="Minimize" onClick={() => window.sanctuary?.minimize()}>–</button>

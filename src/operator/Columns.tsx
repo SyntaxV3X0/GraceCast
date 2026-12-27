@@ -23,9 +23,9 @@ function clampMonitor(height: number, panelHeight: number) {
   return Math.min(max, Math.max(120, Math.round(height)));
 }
 
-function clampLive(width: number, workspace: HTMLElement) {
-  const bounds = workspace.getBoundingClientRect();
-  const schedule = workspace.querySelector(".schedule")?.getBoundingClientRect().width ?? 280;
+function clampLive(width: number, app: HTMLElement) {
+  const bounds = app.getBoundingClientRect();
+  const schedule = app.querySelector(".schedule")?.getBoundingClientRect().width ?? 280;
   const max = Math.max(220, bounds.width - schedule - 48 - 280);
   return Math.min(max, Math.max(220, Math.round(width)));
 }
@@ -42,6 +42,8 @@ export function Columns() {
   });
   useEffect(() => {
     localStorage.setItem(LIVE_KEY, String(liveWidth));
+    const app = document.querySelector(".app") as HTMLElement | null;
+    app?.style.setProperty("--live-w", `${liveWidth}px`);
   }, [liveWidth]);
   useEffect(() => {
     localStorage.setItem(MONITOR_KEY, String(monitorHeight));
@@ -49,11 +51,11 @@ export function Columns() {
 
   const resizeLive = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.preventDefault();
-    const workspace = event.currentTarget.parentElement;
-    if (!workspace) return;
-    const bounds = workspace.getBoundingClientRect();
+    const app = event.currentTarget.closest(".app") as HTMLElement | null;
+    if (!app) return;
+    const bounds = app.getBoundingClientRect();
     document.body.classList.add("resizing-col");
-    const move = (e: PointerEvent) => setLiveWidth(clampLive(bounds.right - e.clientX - 16, workspace));
+    const move = (e: PointerEvent) => setLiveWidth(clampLive(bounds.right - e.clientX - 16, app));
     const up = () => {
       document.body.classList.remove("resizing-col");
       window.removeEventListener("pointermove", move);
