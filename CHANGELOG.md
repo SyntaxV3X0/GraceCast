@@ -19,6 +19,8 @@ All notable changes to GraceCast are listed here.
 - Right-click a song in the schedule to update it or change its background. Scripture items do not get that menu.
 - Right-click a preview slide to delete it, or press Delete to remove the selected preview slide.
 - Double-clicking a Bible verse on the schedule no longer opens an edit field. Scripture text stays as added.
+- New opens the song editor on the new song. The lyrics start with Title and Verse 1.
+- Enter in the song editor keeps the cursor in place. A blank line starts a new slide, and a section name plus Enter starts that section.
 
 ## 1.2.0 - 2026-12-22
 

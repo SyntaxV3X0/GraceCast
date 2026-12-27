@@ -213,7 +213,7 @@ export type SanctuaryApi = AppState & {
   saveSong: (song: Song) => void;
   syncSongToSchedule: (song: Song) => void;
   deleteSong: (id: string) => void;
-  createSong: () => void;
+  createSong: () => string;
   savePresentation: (presentation: Presentation) => void;
   syncPresentationToSchedule: (presentation: Presentation) => void;
   deletePresentation: (id: string) => void;
@@ -592,11 +592,22 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         }
       }),
       deleteSong: (id) => patch((draft) => { draft.songs = draft.songs.filter((song) => song.id !== id); }),
-      createSong: () => patch((draft) => {
-        const song: Song = { id: uid(), title: "New song", author: "", sections: [{ id: uid(), tag: "Verse 1", lines: ["First line", "Second line"] }] };
-        draft.songs.unshift(song);
-        draft.tab = "songs";
-      }),
+      createSong: () => {
+        const song: Song = {
+          id: uid(),
+          title: "New song",
+          author: "",
+          sections: [
+            { id: uid(), tag: "Title", lines: [""] },
+            { id: uid(), tag: "Verse 1", lines: [""] },
+          ],
+        };
+        patch((draft) => {
+          draft.songs.unshift(song);
+          draft.tab = "songs";
+        });
+        return song.id;
+      },
       savePresentation: (presentation) => patch((draft) => {
         const index = draft.presentations.findIndex((entry) => entry.id === presentation.id);
         if (index >= 0) draft.presentations[index] = presentation;

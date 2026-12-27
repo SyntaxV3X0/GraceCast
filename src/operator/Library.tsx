@@ -65,6 +65,8 @@ function Songs() {
   const store = useSanctuary();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(store.songs[0]?.id ?? "");
+  const titleRef = useRef<HTMLInputElement>(null);
+  const [focusTitle, setFocusTitle] = useState(false);
   const [updated, setUpdated] = useState(false);
   const [titleAtFocus, setTitleAtFocus] = useState("");
   const [duplicate, setDuplicate] = useState<{ title: string; previous: string } | null>(null);
@@ -79,8 +81,9 @@ function Songs() {
     if (editingSong) setSelected(editingSong);
   }, [store.editingItemId, editingSong]);
   useEffect(() => {
+    if (store.songs.some((entry) => entry.id === selected)) return;
     if (saved && saved.id !== selected) setSelected(saved.id);
-  }, [saved, selected]);
+  }, [saved, selected, store.songs]);
   useEffect(() => {
     if (!saved) return;
     const previous = lastSavedSong.current;
@@ -91,6 +94,17 @@ function Songs() {
       return current;
     });
   }, [saved]);
+  useEffect(() => {
+    if (!focusTitle || !song) return;
+    titleRef.current?.focus();
+    titleRef.current?.select();
+    setFocusTitle(false);
+  }, [focusTitle, song]);
+  const addSong = () => {
+    const id = store.createSong();
+    setSelected(id);
+    setFocusTitle(true);
+  };
 
   const update = (next: Song) => setDraft(next);
   const titleTaken = (title: string, exceptId?: string) => store.songs.some((entry) => entry.id !== exceptId && sameTitle(entry.title, title) && title.trim());
@@ -106,10 +120,10 @@ function Songs() {
       <div className="list">
         <div className="row-tools">
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search songs" />
-          <Hinted text="Creates a new song. A blank line in the lyrics starts a new slide.">
+          <Hinted text="Creates a new song and opens it in the editor. A blank line in the lyrics starts a new slide.">
             <button type="button" className="btn" onClick={() => {
               if (titleTaken("New song")) setDuplicate({ title: "New song", previous: "" });
-              else store.createSong();
+              else addSong();
             }}>+ New</button>
           </Hinted>
         </div>
@@ -138,6 +152,7 @@ function Songs() {
         <div className="editor">
           <div className="row-tools">
             <input
+              ref={titleRef}
               value={song.title}
               onFocus={() => setTitleAtFocus(song.title)}
               onBlur={commitTitle}
@@ -177,7 +192,7 @@ function Songs() {
             <p>“{duplicate.title}” is already in your songs. Save another song with this title?</p>
             <div className="row-tools">
               <button type="button" className="btn primary" onClick={() => {
-                if (!duplicate.previous) store.createSong();
+                if (!duplicate.previous) addSong();
                 else setTitleAtFocus(duplicate.title);
                 setDuplicate(null);
               }}>Save song</button>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { colorLyricLines, parseLyricText, songToText } from "../core/lyrics";
 import type { LyricRole } from "../core/lyrics";
 import type { Song } from "../core/types";
@@ -18,6 +18,8 @@ export function LyricBox({ song, onChange }: { song: Song; onChange: (song: Song
   const [loadedId, setLoadedId] = useState(song.id);
   const loadedText = useRef(songToText(song));
   const backdrop = useRef<HTMLPreElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const caret = useRef<{ start: number; end: number } | null>(null);
   const incoming = songToText(song);
   if (song.id !== loadedId) {
     setLoadedId(song.id);
@@ -27,6 +29,14 @@ export function LyricBox({ song, onChange }: { song: Song; onChange: (song: Song
     loadedText.current = incoming;
     setText(incoming);
   }
+  useLayoutEffect(() => {
+    const field = area.current;
+    const next = caret.current;
+    if (!field || !next) return;
+    field.selectionStart = next.start;
+    field.selectionEnd = next.end;
+    caret.current = null;
+  }, [text]);
 
   const painted = colorLyricLines(text);
 
@@ -44,21 +54,23 @@ export function LyricBox({ song, onChange }: { song: Song; onChange: (song: Song
           ))}
         </pre>
         <textarea
+          ref={area}
           value={text}
           spellCheck={false}
-          placeholder={"Verse 1\nFirst line\n\nChorus\nChorus line"}
+          placeholder={"Title\n\nVerse 1"}
           onScroll={(event) => {
             if (backdrop.current) backdrop.current.scrollTop = event.currentTarget.scrollTop;
           }}
           onChange={(event) => {
             const next = event.target.value;
+            caret.current = { start: event.target.selectionStart, end: event.target.selectionEnd };
             setText(next);
             loadedText.current = next;
             onChange({ ...song, sections: parseLyricText(next, song.sections) });
           }}
         />
       </div>
-      <p className="hint">Type a section name and press Enter. It colors the lines that follow, and stays off the preview. A blank line starts a new slide.</p>
+      <p className="hint">Press Enter for a new line. A blank line starts a new slide. Type a section name and press Enter to start that section.</p>
     </div>
   );
 }

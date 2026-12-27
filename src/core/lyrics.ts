@@ -48,8 +48,7 @@ export function parseLyricText(text: string, previous: SongSection[] = []): Song
     current.lines.push(line);
   });
 
-  const usable = sections.filter((section) => section.tag || section.lines.some((line) => line.trim()));
-  const source = usable.length ? usable : [{ tag: "", lines: [""] }];
+  const source = sections.length ? sections : [{ tag: "", lines: [""] }];
   return source.map((section, index) => ({
     id: previous[index]?.tag === section.tag ? previous[index].id : uid(),
     tag: section.tag,
