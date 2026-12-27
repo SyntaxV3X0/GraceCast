@@ -24,7 +24,7 @@ import { useSanctuary } from "./store";
 
 const TABS: { id: LibraryTab; label: string; hint: string }[] = [
   { id: "songs", label: "Songs", hint: "Your lyric library. Open a song, edit it, or add it to the schedule." },
-  { id: "scriptures", label: "Scriptures", hint: "Look up a passage offline and add the verses to the schedule." },
+  { id: "scriptures", label: "Scriptures", hint: "Look up a passage offline. Double-click a verse to add it to the schedule." },
   { id: "media", label: "Media", hint: "Images and videos. Double-click one to add it to the schedule. Drag one onto a preview slide to use it as that slide's background." },
   { id: "presentations", label: "Presentations", hint: "Custom slides, such as a welcome or announcements." },
   { id: "themes", label: "Themes", hint: "Colors, type, and background for the slides." },
@@ -257,9 +257,7 @@ function Scriptures() {
       const next = searchScripture(query, 80, version);
       setHits(next.hits);
       setTotal(next.total);
-      const flags: Record<string, boolean> = {};
-      if (query.includes(":") || /\d/.test(query)) next.hits.forEach((hit) => { flags[keyOf(hit)] = true; });
-      setPicked(flags);
+      setPicked({});
     }, 160);
     return () => window.clearTimeout(handle);
   }, [query, status, version]);
@@ -344,7 +342,7 @@ function Scriptures() {
         )}
         <div className="row-tools">
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Romans 8:31 or a phrase" />
-          <Hinted text="Adds the checked verses to the schedule. The box beside Reference selects every verse in the list.">
+          <Hinted text="Adds the checked verses to the schedule. Double-click a verse to add that verse. The box beside Reference selects every verse in the list.">
             <button type="button" className="btn primary" disabled={!chosen.length} onClick={() => store.addScripture(chosen, version)}>Add to schedule</button>
           </Hinted>
           <span className="hint">{countLabel}</span>
@@ -358,11 +356,22 @@ function Scriptures() {
           {hits.map((hit) => {
             const id = keyOf(hit);
             return (
-              <label key={id} className={picked[id] ? "verse on" : "verse"}>
-                <input type="checkbox" checked={Boolean(picked[id])} onChange={() => setPicked((current) => ({ ...current, [id]: !current[id] }))} />
+              <div
+                key={id}
+                className={picked[id] ? "verse on" : "verse"}
+                onDoubleClick={() => store.addScripture([hit], version)}
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(picked[id])}
+                  aria-label={`Select ${hit.book} ${hit.chapter}:${hit.verse}`}
+                  onChange={() => setPicked((current) => ({ ...current, [id]: !current[id] }))}
+                  onClick={(event) => event.stopPropagation()}
+                  onDoubleClick={(event) => event.stopPropagation()}
+                />
                 <b>{hit.book} {hit.chapter}:{hit.verse}</b>
                 <span>{hit.text}</span>
-              </label>
+              </div>
             );
           })}
         </div>

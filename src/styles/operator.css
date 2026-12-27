@@ -112,7 +112,7 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .eyebrow { display: block; color: var(--muted); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
 .panel-head h2, .name { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
 .schedule-title { flex: 1; min-width: 0; }
-.name, .notes, .editor input, .editor textarea, .list input, .row-tools input {
+.name, .notes, .editor input:not([type="checkbox"]), .editor textarea, .list input, .row-tools input {
   width: 100%; border: 1px solid transparent; background: transparent; border-radius: calc(var(--radius) * 0.8); padding: 4px 6px;
 }
 .name {
@@ -126,7 +126,7 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
   border-color: var(--blue);
   background: var(--input);
 }
-.notes:focus, .editor input, .editor textarea, .list input, .row-tools input {
+.notes:focus, .editor input:not([type="checkbox"]), .editor textarea, .list input, .row-tools input {
   border-color: var(--line); background: var(--input);
 }
 .editor textarea { resize: vertical; min-height: 72px; }
@@ -331,7 +331,10 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .hint { color: var(--muted); font-size: 12px; }
 .verse { display: grid; grid-template-columns: 28px 160px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: calc(var(--radius) * 0.8); }
 .verse.head { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
-.verse.head input { letter-spacing: 0; margin: 0; }
+.verse input[type="checkbox"] {
+  width: 16px; height: 16px; margin: 2px 0 0; padding: 0;
+  border: 1px solid var(--line); background: var(--input); accent-color: var(--blue);
+}
 .verse span { color: var(--text); font-size: 13px; }
 .media-import { display: grid; gap: 8px; padding: 0 10px 8px; }
 .media-import .hinted { display: grid; width: 100%; }
