@@ -17,6 +17,8 @@ All notable changes to GraceCast are listed here.
 - Scripture verses start unchecked. Click a verse to highlight it. Double-click a verse to add it to the schedule. Clicking the verse text no longer toggles the checkbox.
 - Slide and song background choices show a preview of each image or video.
 - Right-click a song in the schedule to update it or change its background. Scripture items do not get that menu.
+- Right-click a preview slide to delete it, or press Delete to remove the selected preview slide.
+- Double-clicking a Bible verse on the schedule no longer opens an edit field. Scripture text stays as added.
 
 ## 1.2.0 - 2026-12-22
 

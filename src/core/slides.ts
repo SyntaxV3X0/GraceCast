@@ -175,6 +175,25 @@ export function carryPageLook(previous: SlidePage[], next: SlidePage[]) {
   });
 }
 
+export function removeSongPage(song: Song, pageId: string): Song {
+  if (pageId === `${song.id}:empty`) return { ...song, sections: [] };
+  const [, sectionId, chunkText] = pageId.split(":");
+  const chunk = Number(chunkText);
+  if (!sectionId || !Number.isFinite(chunk)) return song;
+  return {
+    ...song,
+    sections: song.sections.flatMap((section) => {
+      if (section.id !== sectionId) return [section];
+      const chunks = lyricSlides(section.lines);
+      if (chunk < 0 || chunk >= chunks.length) return [section];
+      chunks.splice(chunk, 1);
+      if (!chunks.length) return [];
+      const nextLines = chunks.flatMap((group, index) => (index === 0 ? group : ["", ...group]));
+      return [{ ...section, lines: nextLines }];
+    }),
+  };
+}
+
 export function replaceSongPageLines(song: Song, pageId: string, lines: string[], title?: string): Song {
   const [, sectionId, chunkText] = pageId.split(":");
   const chunk = Number(chunkText);

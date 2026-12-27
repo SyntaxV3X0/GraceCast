@@ -13,6 +13,7 @@ import {
   passageLabel,
   presentationPages,
   presentPages,
+  removeSongPage,
   replaceSongPageLines,
   resolveTheme,
   scripturePages,
@@ -156,7 +157,13 @@ function refreshItems(service: Service, songs: Song[], presentations: Presentati
     items: service.items.map((item) => {
       if (item.type === "song" && item.songId) {
         const song = songs.find((entry) => entry.id === item.songId);
-        if (song) return { ...item, label: song.title, pages: carryPageLook(item.pages, songPages(song)) };
+        if (song) {
+          const generated = songPages(song);
+          const pages = !item.pages.length && generated.length === 1 && generated[0]?.id === `${song.id}:empty`
+            ? []
+            : carryPageLook(item.pages, generated);
+          return { ...item, label: song.title, pages };
+        }
       }
       if (item.type === "presentation" && item.presentationId) {
         const presentation = presentations.find((entry) => entry.id === item.presentationId);
@@ -164,7 +171,10 @@ function refreshItems(service: Service, songs: Song[], presentations: Presentati
       }
       if (item.type === "media" && item.mediaId) {
         const file = media.find((entry) => entry.id === item.mediaId);
-        if (file) return { ...item, label: file.name, pages: carryPageLook(item.pages, mediaPages(item.id, file)) };
+        if (file) {
+          if (!item.pages.length) return { ...item, label: file.name };
+          return { ...item, label: file.name, pages: carryPageLook(item.pages, mediaPages(item.id, file)) };
+        }
       }
       return item;
     }),
@@ -210,11 +220,11 @@ export type SanctuaryApi = AppState & {
   createPresentation: () => void;
   saveTheme: (theme: Theme) => void;
   updatePreviewSlide: (pageIndex: number, patch: { title?: string; lines?: string[]; backgroundMediaId?: string | null; background?: string | null }) => void;
+  deletePreviewSlide: (pageIndex: number) => void;
   setSongItemBackground: (itemId: string, mediaId: string | null) => void;
   editingItem: ServiceItem | null;
   openScheduleItem: (id: string) => void;
   updateEditingItem: () => void;
-  updateEditingScripture: (label: string, text: string) => void;
   onAir: boolean;
   goLive: (itemId?: string, page?: number) => void;
   exitLive: () => void;
@@ -624,8 +634,10 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         const item = serviceIn(draft)?.items.find((entry) => entry.id === draft.previewItemId);
         const page = item?.pages[pageIndex];
         if (!item || !page) return;
-        if (next.title !== undefined) page.title = next.title;
-        if (next.lines) page.lines = next.lines;
+        if (item.type !== "scripture") {
+          if (next.title !== undefined) page.title = next.title;
+          if (next.lines) page.lines = next.lines;
+        }
         if (next.backgroundMediaId === null) page.backgroundMediaId = undefined;
         else if (next.backgroundMediaId !== undefined) page.backgroundMediaId = next.backgroundMediaId;
         if (next.background === null) page.background = undefined;
@@ -652,6 +664,57 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
           paintLiveTheme(draft);
         }
       }),
+      deletePreviewSlide: (pageIndex) => patch((draft) => {
+        const item = serviceIn(draft)?.items.find((entry) => entry.id === draft.previewItemId);
+        const page = item?.pages[pageIndex];
+        if (!item || !page) return;
+        if (item.type === "song" && item.songId) {
+          const songIndex = draft.songs.findIndex((entry) => entry.id === item.songId);
+          if (songIndex >= 0) {
+            const song = removeSongPage(draft.songs[songIndex], page.id);
+            draft.songs[songIndex] = song;
+            const generated = songPages(song);
+            const emptied = item.pages.length <= 1 && generated.length === 1 && generated[0]?.id === `${song.id}:empty`;
+            for (const current of draft.services) {
+              current.items = current.items.map((entry) => {
+                if (entry.id === item.id) return { ...entry, pages: emptied ? [] : carryPageLook(entry.pages, generated) };
+                if (entry.songId === song.id) return { ...entry, pages: carryPageLook(entry.pages, generated) };
+                return entry;
+              });
+            }
+          } else {
+            item.pages.splice(pageIndex, 1);
+          }
+        } else if (item.type === "presentation" && item.presentationId) {
+          const presentation = draft.presentations.find((entry) => entry.id === item.presentationId);
+          if (presentation) {
+            presentation.slides = presentation.slides.filter((slide) => slide.id !== page.id);
+            for (const current of draft.services) {
+              current.items = current.items.map((entry) => entry.presentationId === presentation.id
+                ? { ...entry, pages: carryPageLook(entry.pages, presentationPages(presentation, draft.media)) }
+                : entry);
+            }
+          } else {
+            item.pages.splice(pageIndex, 1);
+          }
+        } else {
+          item.pages.splice(pageIndex, 1);
+        }
+        const updated = serviceIn(draft)?.items.find((entry) => entry.id === draft.previewItemId);
+        const remaining = updated?.pages.length ?? 0;
+        draft.previewPage = remaining ? Math.min(pageIndex, remaining - 1) : 0;
+        if (updated && draft.live.liveItemId === updated.id) {
+          draft.live.pages = presentPages(updated.pages, draft.media);
+          if (!remaining) {
+            draft.live.pageIndex = 0;
+            draft.live.clear = true;
+          } else {
+            const nextIndex = draft.live.pageIndex > pageIndex ? draft.live.pageIndex - 1 : draft.live.pageIndex;
+            draft.live.pageIndex = Math.max(0, Math.min(remaining - 1, nextIndex));
+            paintLiveTheme(draft);
+          }
+        }
+      }),
       setSongItemBackground: (itemId, mediaId) => patch((draft) => {
         const item = serviceIn(draft)?.items.find((entry) => entry.id === itemId);
         if (!item || item.type !== "song") return;
@@ -668,14 +731,19 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
       openScheduleItem: (id) => patch((draft) => {
         const item = serviceIn(draft)?.items.find((entry) => entry.id === id);
         if (!item) return;
-        draft.editingItemId = id;
         draft.previewItemId = id;
         draft.previewPage = 0;
-        draft.tab = item.type === "presentation" ? "presentations" : item.type === "media" ? "media" : item.type === "song" ? "songs" : "scriptures";
+        if (item.type === "scripture") {
+          draft.editingItemId = null;
+          draft.tab = "scriptures";
+          return;
+        }
+        draft.editingItemId = id;
+        draft.tab = item.type === "presentation" ? "presentations" : item.type === "media" ? "media" : "songs";
       }),
       updateEditingItem: () => patch((draft) => {
         const item = serviceIn(draft)?.items.find((entry) => entry.id === draft.editingItemId);
-        if (!item) return;
+        if (!item || item.type === "scripture") return;
         if (item.type === "song" && item.songId) {
           const song = draft.songs.find((entry) => entry.id === item.songId);
           if (!song) return;
@@ -692,22 +760,6 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
           item.label = file.name;
           item.pages = mediaPages(item.id, file);
         }
-        draft.previewItemId = item.id;
-        draft.previewPage = 0;
-      }),
-      updateEditingScripture: (label, text) => patch((draft) => {
-        const item = serviceIn(draft)?.items.find((entry) => entry.id === draft.editingItemId);
-        if (!item || item.type !== "scripture") return;
-        const blocks = text.replace(/\r\n/g, "\n").split(/\n\s*\n/).map((block) => block.split("\n").map((line) => line.trim()).filter(Boolean)).filter((block) => block.length);
-        item.label = label.trim() || item.label;
-        const reference = item.pages[0]?.reference ?? bibleReferenceLabel(getBibleVersion());
-        item.pages = (blocks.length ? blocks : [[""]]).map((lines, index) => ({
-          id: `${item.id}:e${index}`,
-          kind: "bible" as const,
-          title: item.label,
-          reference,
-          lines,
-        }));
         draft.previewItemId = item.id;
         draft.previewPage = 0;
       }),

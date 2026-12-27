@@ -165,7 +165,7 @@ export function Columns() {
               key={entry.id}
               className={`song-row${entry.id === store.previewItemId ? " on" : ""}${entry.id === store.editingItemId ? " editing" : ""}`}
               onClick={() => store.selectItem(entry.id)}
-              onDoubleClick={() => store.openScheduleItem(entry.id)}
+              onDoubleClick={() => { if (entry.type !== "scripture") store.openScheduleItem(entry.id); }}
               onContextMenu={(event: MouseEvent) => {
                 if (entry.type !== "song") return;
                 event.preventDefault();
@@ -176,7 +176,7 @@ export function Columns() {
                   id: entry.id,
                 });
               }}
-              title={entry.type === "song" ? "Right-click to update or change background" : "Double-click to edit"}
+              title={entry.type === "song" ? "Right-click to update or change background" : entry.type === "scripture" ? "Bible verses stay as added" : "Double-click to edit"}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => { event.stopPropagation(); acceptDrop(event, entry.id); }}
             >
@@ -299,16 +299,19 @@ export function Columns() {
               </button>
             );
           })}
-          {!previewPages.length && <p className="empty">Select a schedule item to see its slides.</p>}
+          {!previewPages.length && <p className="empty">{item ? "This item has no slides." : "Select a schedule item to see its slides."}</p>}
         </div>
         {slideMenu && (
           <div className="context-menu" style={{ left: slideMenu.x, top: slideMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
-            <button type="button" onClick={() => {
-              const page = item?.pages[slideMenu.index];
-              setSlideEdit({ index: slideMenu.index, title: page?.title || "", text: page?.lines.join("\n") || "" });
-              setSlideMenu(null);
-            }}>Edit text</button>
+            {item?.type !== "scripture" && (
+              <button type="button" onClick={() => {
+                const page = item?.pages[slideMenu.index];
+                setSlideEdit({ index: slideMenu.index, title: page?.title || "", text: page?.lines.join("\n") || "" });
+                setSlideMenu(null);
+              }}>Edit text</button>
+            )}
             <button type="button" onClick={() => { setSlideBackground(slideMenu.index); setSlideMenu(null); }}>Change background</button>
+            <button type="button" onClick={() => { store.deletePreviewSlide(slideMenu.index); setSlideMenu(null); }}>Delete</button>
           </div>
         )}
         {slideEdit && (

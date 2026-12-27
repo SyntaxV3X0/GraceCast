@@ -91,6 +91,11 @@ export function App() {
       } else if (event.key >= "1" && event.key <= "9") {
         const item = store.service?.items[Number(event.key) - 1];
         if (item) store.goLive(item.id, 0);
+      } else if (event.key === "Delete") {
+        if (document.querySelector(".notice-backdrop")) return;
+        if (!store.previewItem?.pages.length) return;
+        store.deletePreviewSlide(Math.min(store.previewPage, store.previewItem.pages.length - 1));
+        event.preventDefault();
       }
     };
     window.addEventListener("keydown", down, true);
