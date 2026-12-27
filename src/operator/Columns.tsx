@@ -1,10 +1,31 @@
 import { useEffect, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Stage } from "../core/Stage";
-import { applyPageBackground, backgroundMediaFor, presentPages, resolveTheme, toOutputTheme } from "../core/slides";
-import type { MediaItem, OutputState, Presentation, ServiceItem, Song } from "../core/types";
+import { mediaSrc, presentPages, resolveTheme } from "../core/slides";
+import type { MediaItem, OutputSlide, Presentation, ServiceItem, Song } from "../core/types";
 import { dragSchedule, readDrop } from "./dnd";
 import { Hinted } from "./hints";
 import { useSanctuary } from "./store";
+
+function sectionLook(title?: string) {
+  const tag = (title || "").trim();
+  if (/^pre[-\s]?chorus/i.test(tag)) return { letter: "P", color: "#ff4fa3" };
+  if (/^chorus/i.test(tag)) return { letter: "C", color: "#e91e8c" };
+  if (/^verse/i.test(tag)) return { letter: "S", color: "#1e88e5" };
+  if (/^bridge/i.test(tag)) return { letter: "B", color: "#9b4dca" };
+  if (/^tag/i.test(tag)) return { letter: "T", color: "#e53935" };
+  if (/^intro/i.test(tag)) return { letter: "I", color: "#26a69a" };
+  if (/^outro/i.test(tag)) return { letter: "O", color: "#a67c52" };
+  if (/^title/i.test(tag)) return { letter: "", color: "#c9a227" };
+  return { letter: "", color: "#1e88e5" };
+}
+
+function thumbBackground(page: OutputSlide, media: MediaItem[]) {
+  if (page.background) return { color: page.background };
+  const file = page.backgroundMediaId ? media.find((item) => item.id === page.backgroundMediaId) : undefined;
+  if (file?.kind === "image") return { image: mediaSrc(file.filename) };
+  if (page.kind === "image" && page.mediaUrl) return { image: page.mediaUrl };
+  return {};
+}
 
 function missingNote(entry: ServiceItem, songs: Song[], media: MediaItem[], presentations: Presentation[]) {
   const hasMedia = (id?: string) => Boolean(id && media.some((file) => file.id === id));
@@ -83,7 +104,6 @@ export function Columns() {
   const previewTheme = resolveTheme(store.themes, store.service, item);
   const previewPages = item ? presentPages(item.pages, store.media) : [];
   const previewIndex = Math.min(store.previewPage, Math.max(0, previewPages.length - 1));
-  const previewBaseTheme = previewTheme ? toOutputTheme(previewTheme, store.media, backgroundMediaFor(item, store.songBackgroundMediaId, store.scriptureBackgroundMediaId)) : store.live.theme;
   const [slideMenu, setSlideMenu] = useState<{ x: number; y: number; index: number } | null>(null);
   const [slideEdit, setSlideEdit] = useState<{ index: number; title: string; text: string } | null>(null);
   const [slideBackground, setSlideBackground] = useState<number | null>(null);
@@ -100,22 +120,6 @@ export function Columns() {
       window.removeEventListener("scroll", close, true);
     };
   }, [slideMenu]);
-  const previewState: OutputState = {
-    themeId: previewTheme?.id || store.live.themeId,
-    liveItemId: item?.id ?? null,
-    label: item?.label || "Preview",
-    theme: applyPageBackground(previewBaseTheme, previewPages[previewIndex], store.media),
-    pages: previewPages,
-    pageIndex: previewIndex,
-    black: false,
-    clear: !item,
-    logo: false,
-    alert: { visible: false, title: "", subtitle: "" },
-    video: { playing: true, loop: true, volume: 1, muted: false },
-    transition: "none",
-    transitionMs: 0,
-    timer: { ...store.live.timer, visible: false },
-  };
   const video = store.live.video ?? { playing: true, loop: true, volume: 1, muted: false };
   const livePage = store.live.pages[store.live.pageIndex];
   const liveVideo = !store.live.black && !store.live.logo && (livePage?.mediaKind === "video" || store.live.theme.backgroundKind === "video");
@@ -193,20 +197,22 @@ export function Columns() {
           </div>
           <span className="count">{previewPages.length ? `${previewIndex + 1} / ${previewPages.length}` : "—"}</span>
         </header>
-        <div className="thumb-row">
+        <div className="thumb-grid">
           {previewPages.map((page, index) => {
-            const thumb: OutputState = {
-              ...previewState,
-              pageIndex: index,
-              theme: applyPageBackground(previewBaseTheme, page, store.media),
-              timer: { ...previewState.timer, visible: false },
-            };
+            const look = sectionLook(page.title);
+            const startsSection = index === 0 || previewPages[index - 1]?.title !== page.title;
+            const canvas = thumbBackground(page, store.media);
+            const lines = page.kind === "image" || page.kind === "video" ? [] : page.lines.filter(Boolean);
             return (
               <button
                 type="button"
                 key={`${page.title}-${index}`}
                 className={`${index === previewIndex ? "thumb on" : "thumb"}${dropSlide === index ? " drop" : ""}`}
-                onClick={() => store.setPreviewPage(index)}
+                onClick={() => {
+                  store.setPreviewPage(index);
+                  if (item && store.live.liveItemId === item.id) store.jumpLive(index);
+                }}
+                onDoubleClick={() => { if (item) store.goLive(item.id, index); }}
                 onDragOver={(event) => {
                   if (!event.dataTransfer.types.includes("text/plain")) return;
                   event.preventDefault();
@@ -234,10 +240,30 @@ export function Columns() {
                   });
                 }}
               >
-                <Stage state={thumb} />
+                <span
+                  className="thumb-canvas"
+                  style={{
+                    backgroundColor: canvas.color || undefined,
+                    backgroundImage: canvas.image ? `url("${canvas.image.replace(/"/g, "%22")}")` : undefined,
+                  }}
+                >
+                  {startsSection && look.letter && <i className="thumb-mark">{look.letter}</i>}
+                  {page.mediaUrl && page.kind === "video" && <video className="thumb-media" src={page.mediaUrl} muted />}
+                  {page.mediaUrl && page.kind !== "video" && page.kind !== "image" && <img className="thumb-media dim" src={page.mediaUrl} alt="" />}
+                  <span className="thumb-copy">
+                    {page.kind !== "lyrics" && page.title && <b>{page.title}</b>}
+                    {lines.map((line, lineIndex) => <span key={`${line}-${lineIndex}`}>{line}</span>)}
+                    {page.reference && <small>{page.reference}</small>}
+                  </span>
+                </span>
+                <span className="thumb-bar" style={{ background: look.color }}>
+                  <b>{index + 1}</b>
+                  {startsSection && page.title && page.kind === "lyrics" ? <span>{page.title.replace(/^\w/, (letter) => letter.toUpperCase())}</span> : null}
+                </span>
               </button>
             );
           })}
+          {!previewPages.length && <p className="empty">Select a schedule item to see its slides.</p>}
         </div>
         {slideMenu && (
           <div className="context-menu" style={{ left: slideMenu.x, top: slideMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
@@ -305,41 +331,6 @@ export function Columns() {
             </div>
           </div>
         )}
-        <div
-          className={dropSlide === previewIndex && previewPages.length ? "monitor drop" : "monitor"}
-          onDragOver={(event) => {
-            if (!previewPages.length || !event.dataTransfer.types.includes("text/plain")) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = "copy";
-            setDropSlide(previewIndex);
-          }}
-          onDragLeave={() => setDropSlide((current) => current === previewIndex ? null : current)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDropSlide(null);
-            if (!previewPages.length) return;
-            const drop = readDrop(event);
-            if (drop?.type !== "library" || drop.payload.kind !== "media") return;
-            if (!store.media.some((file) => file.id === drop.payload.id)) return;
-            setDropBackground({ index: previewIndex, mediaId: drop.payload.id });
-          }}
-        >
-          <Stage state={previewState} />
-          <footer>
-            <Hinted text="Sends this preview to the projector.">
-              <button type="button" className="btn primary" disabled={!item} onClick={() => store.goLive()}>Live</button>
-            </Hinted>
-            <span>Preview output</span>
-            <div className="pager">
-              <Hinted text="Previous preview slide.">
-                <button type="button" onClick={() => store.setPreviewPage(Math.max(0, previewIndex - 1))} aria-label="Previous preview">‹</button>
-              </Hinted>
-              <Hinted text="Next preview slide.">
-                <button type="button" onClick={() => store.setPreviewPage(Math.min(previewPages.length - 1, previewIndex + 1))} aria-label="Next preview">›</button>
-              </Hinted>
-            </div>
-          </footer>
-        </div>
       </section>
 
       <div className="splitter v" role="separator" aria-orientation="vertical" aria-label="Resize live column" title="Drag to resize" onPointerDown={resizeLive} />
