@@ -19,6 +19,9 @@ interface SanctuaryDesktop {
   setDisplay: (id: number) => Promise<boolean>;
   openOutput: () => Promise<boolean>;
   closeOutput: () => Promise<boolean>;
+  toggleOutput: () => Promise<boolean>;
+  isOutputOpen: () => Promise<boolean>;
+  onOutput: (callback: (open: boolean) => void) => () => void;
   setPresentation: (state: OutputState) => void;
   getPresentation: () => Promise<OutputState | null>;
   onPresentation: (callback: (state: OutputState) => void) => () => void;

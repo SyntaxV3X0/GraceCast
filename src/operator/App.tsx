@@ -23,6 +23,7 @@ function initialLibraryHeight() {
 export function App() {
   const store = useSanctuary();
   const [maximized, setMaximized] = useState(false);
+  const [outputOpen, setOutputOpen] = useState(false);
   const [popover, setPopover] = useState<"alert" | "timer" | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [libraryHeight, setLibraryHeight] = useState(initialLibraryHeight);
@@ -42,6 +43,10 @@ export function App() {
   };
 
   useEffect(() => window.sanctuary?.onMaximized(setMaximized), []);
+  useEffect(() => {
+    void window.sanctuary?.isOutputOpen().then(setOutputOpen);
+    return window.sanctuary?.onOutput(setOutputOpen);
+  }, []);
   useEffect(() => {
     localStorage.setItem(LIBRARY_KEY, String(libraryHeight));
   }, [libraryHeight]);
@@ -182,8 +187,8 @@ export function App() {
             {!store.displays.length && <option value="">This screen</option>}
           </select>
         </Hinted>
-        <Hinted text="Opens the projector window on the chosen screen.">
-          <button type="button" className="btn" onClick={() => void window.sanctuary?.openOutput()}>Output</button>
+        <Hinted text={outputOpen ? "Closes the projector window." : "Opens the projector window on the chosen screen."}>
+          <button type="button" className={outputOpen ? "btn on" : "btn"} onClick={() => void window.sanctuary?.toggleOutput()}>Output</button>
         </Hinted>
       </div>
 

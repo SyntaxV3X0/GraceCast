@@ -104,10 +104,12 @@ function revealOutput() {
   };
   if (output.isVisible()) {
     setTimeout(expand, 80);
+    notifyOutput();
     return;
   }
   output.once("show", () => setTimeout(expand, 80));
   output.showInactive();
+  notifyOutput();
 }
 
 function createOperator() {
@@ -140,14 +142,24 @@ function createOperator() {
   operator.on("closed", () => { operator = null; });
 }
 
+function outputExists() {
+  return Boolean(output && !output.isDestroyed());
+}
+
+function notifyOutput() {
+  if (operator && !operator.isDestroyed()) operator.webContents.send("output:changed", outputExists());
+}
+
 function destroyOutput() {
   if (!output || output.isDestroyed()) {
     output = null;
+    notifyOutput();
     return;
   }
   const win = output;
   output = null;
   win.destroy();
+  notifyOutput();
 }
 
 function ensureOutput() {
@@ -173,8 +185,9 @@ function ensureOutput() {
       backgroundThrottling: false,
     },
   });
-  output.on("closed", () => { output = null; });
+  output.on("closed", () => { output = null; notifyOutput(); });
   output.webContents.on("did-finish-load", () => revealOutput());
+  notifyOutput();
   loadUrl(output, "output");
   return output;
 }
@@ -227,15 +240,20 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("output:open", () => {
     ensureOutput();
+    notifyOutput();
     return true;
   });
   ipcMain.handle("output:close", () => {
-    if (output && !output.isDestroyed()) {
-      output.setAlwaysOnTop(false);
-      output.hide();
-    }
+    destroyOutput();
     return true;
   });
+  ipcMain.handle("output:toggle", () => {
+    if (outputExists()) destroyOutput();
+    else ensureOutput();
+    notifyOutput();
+    return outputExists();
+  });
+  ipcMain.handle("output:isOpen", () => outputExists());
   ipcMain.handle("output:setDisplay", (_event, id) => {
     outputDisplayId = Number(id);
     if (output && !output.isDestroyed() && output.isVisible()) revealOutput();

@@ -19,6 +19,13 @@ contextBridge.exposeInMainWorld("sanctuary", {
   setDisplay(id) { return ipcRenderer.invoke("output:setDisplay", id); },
   openOutput() { return ipcRenderer.invoke("output:open"); },
   closeOutput() { return ipcRenderer.invoke("output:close"); },
+  toggleOutput() { return ipcRenderer.invoke("output:toggle"); },
+  isOutputOpen() { return ipcRenderer.invoke("output:isOpen"); },
+  onOutput(callback) {
+    const listener = (_event, open) => callback(open);
+    ipcRenderer.on("output:changed", listener);
+    return () => ipcRenderer.removeListener("output:changed", listener);
+  },
   setPresentation(state) { ipcRenderer.send("presentation:set", state); },
   getPresentation() { return ipcRenderer.invoke("presentation:get"); },
   onPresentation(callback) {
