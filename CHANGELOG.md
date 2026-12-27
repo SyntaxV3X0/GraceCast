@@ -13,6 +13,7 @@ All notable changes to GraceCast are listed here.
 - Output opens the projector window. Click Output again to close it.
 - Switching between Go Live, Logo, Black, and Clear uses the slowest fade.
 - Preview slides are a labeled grid. The separate Preview output is gone; the live preview is the one on-screen view.
+- Theme background media choices show a preview of each image or video.
 
 ## 1.2.0 - 2026-12-22
 
