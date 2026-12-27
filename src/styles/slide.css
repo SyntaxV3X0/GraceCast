@@ -7,6 +7,7 @@
 .slide-root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
 .slide-layer { position: absolute; inset: 0; }
 .slide-layer.anim-fade { animation: rise-fade var(--slide-ms, 600ms) ease both; }
+.slide-layer.anim-fade-out { animation: rise-fade-out var(--slide-ms, 600ms) ease both; }
 .slide-layer.anim-dissolve { animation: rise-dissolve var(--slide-ms, 600ms) ease both; }
 .slide-layer.anim-slide { animation: rise-slide var(--slide-ms, 600ms) ease both; }
 .slide-layer.anim-slide-up { animation: rise-slide-up var(--slide-ms, 600ms) ease both; }
@@ -22,6 +23,7 @@
 .slide-layer.anim-circle { animation: rise-circle var(--slide-ms, 600ms) linear both; will-change: clip-path; }
 .reveal-plate { position: absolute; inset: 0; }
 @keyframes rise-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rise-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes rise-dissolve { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: none; } }
 @keyframes rise-slide { from { transform: translateX(14%); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rise-slide-up { from { transform: translateY(18%); opacity: 0; } to { transform: none; opacity: 1; } }

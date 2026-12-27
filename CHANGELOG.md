@@ -11,6 +11,7 @@ All notable changes to GraceCast are listed here.
 - The Media tab uses a square import target. Click it to open File Explorer, or drag files onto it to import them.
 - Light mode uses softer gray surfaces instead of pure white.
 - Output opens the projector window. Click Output again to close it.
+- Switching between Go Live, Logo, Black, and Clear uses the slowest fade.
 
 ## 1.2.0 - 2026-12-22
 
