@@ -329,12 +329,8 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .import-done { width: 100%; font-size: 20px; }
 .trans.on { background: var(--select); }
 .hint { color: var(--muted); font-size: 12px; }
-.verse { display: grid; grid-template-columns: 28px 160px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: calc(var(--radius) * 0.8); }
-.verse.head { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
-.verse input[type="checkbox"] {
-  width: 16px; height: 16px; margin: 2px 0 0; padding: 0;
-  border: 1px solid var(--line); background: var(--input); accent-color: var(--blue);
-}
+.verse { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 8px; align-items: start; padding: 6px 8px; border-radius: calc(var(--radius) * 0.8); cursor: pointer; user-select: none; }
+.verse.head { color: var(--muted); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; cursor: default; }
 .verse span { color: var(--text); font-size: 13px; }
 .media-import { display: grid; gap: 8px; padding: 0 10px 8px; }
 .media-import .hinted { display: grid; width: 100%; }

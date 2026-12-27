@@ -14,7 +14,7 @@ All notable changes to GraceCast are listed here.
 - Switching between Go Live, Logo, Black, and Clear uses the slowest fade.
 - Preview slides are a labeled grid. The separate Preview output is gone; the live preview is the one on-screen view.
 - Theme background media choices show a preview of each image or video.
-- Scripture verses start unchecked. Click a verse to highlight it. Double-click a verse to add it to the schedule. Clicking the verse text no longer toggles the checkbox.
+- Scripture verses have no checkboxes. Click a verse to select it. Ctrl+click to select more. Double-click a verse to add it to the schedule.
 - Slide and song background choices show a preview of each image or video.
 - Right-click a song in the schedule to update it or change its background. Scripture items do not get that menu.
 - Right-click a preview slide to delete it, or press Delete to remove the selected preview slide.

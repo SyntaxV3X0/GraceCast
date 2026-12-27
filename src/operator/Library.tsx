@@ -25,7 +25,7 @@ import { useSanctuary } from "./store";
 
 const TABS: { id: LibraryTab; label: string; hint: string }[] = [
   { id: "songs", label: "Songs", hint: "Your lyric library. Open a song, edit it, or add it to the schedule." },
-  { id: "scriptures", label: "Scriptures", hint: "Look up a passage offline. Double-click a verse to add it to the schedule." },
+  { id: "scriptures", label: "Scriptures", hint: "Look up a passage offline. Click a verse to select it, Ctrl+click to select more, then add them to the schedule. Double-click a verse to add that verse." },
   { id: "media", label: "Media", hint: "Images and videos. Double-click one to add it to the schedule. Drag one onto a preview slide to use it as that slide's background." },
   { id: "presentations", label: "Presentations", hint: "Custom slides, such as a welcome or announcements." },
   { id: "themes", label: "Themes", hint: "Colors, type, and background for the slides." },
@@ -209,7 +209,6 @@ function Scriptures() {
   const [books, setBooks] = useState<{ name: string; chapters: number }[]>([]);
   const [bookName, setBookName] = useState("John");
   const [picked, setPicked] = useState<Record<string, boolean>>({});
-  const [activeVerse, setActiveVerse] = useState<string | null>(null);
   const [version, setVersion] = useState<BibleTranslation>(() => getBibleVersion());
   const [versions, setVersions] = useState(() => listBibleVersions());
   const [importOpen, setImportOpen] = useState(false);
@@ -250,26 +249,22 @@ function Scriptures() {
       setHits(next.hits);
       setTotal(next.total);
       setPicked({});
-      setActiveVerse(null);
     }, 160);
     return () => window.clearTimeout(handle);
   }, [query, status, version]);
 
   const chosen = useMemo(() => hits.filter((hit) => picked[keyOf(hit)]), [hits, picked]);
-  const allOn = hits.length > 0 && chosen.length === hits.length;
-  const allRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (allRef.current) allRef.current.indeterminate = chosen.length > 0 && !allOn;
-  }, [chosen.length, allOn]);
-  const toggleAll = () => {
-    if (!hits.length) return;
-    if (allOn) {
-      setPicked({});
+  const selectVerse = (id: string, event: MouseEvent<HTMLDivElement>) => {
+    if (event.ctrlKey || event.metaKey) {
+      setPicked((current) => {
+        const next = { ...current };
+        if (next[id]) delete next[id];
+        else next[id] = true;
+        return next;
+      });
       return;
     }
-    const flags: Record<string, boolean> = {};
-    hits.forEach((hit) => { flags[keyOf(hit)] = true; });
-    setPicked(flags);
+    setPicked({ [id]: true });
   };
   const currentBook = books.find((book) => book.name === bookName);
   const openChapter = (name: string, chapter: number) => {
@@ -323,14 +318,13 @@ function Scriptures() {
         )}
         <div className="row-tools">
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Romans 8:31 or a phrase" />
-          <Hinted text="Adds the checked verses to the schedule. Double-click a verse to add that verse. The box beside Reference selects every verse in the list.">
+          <Hinted text="Adds the selected verses to the schedule. Click a verse to select it. Ctrl+click to select more. Double-click a verse to add that verse.">
             <button type="button" className="btn primary" disabled={!chosen.length} onClick={() => store.addScripture(chosen, version)}>Add to schedule</button>
           </Hinted>
           <span className="hint">{countLabel}</span>
         </div>
         <div className="verse-table">
           <div className="verse head">
-            <input ref={allRef} type="checkbox" checked={allOn} disabled={!hits.length} onChange={toggleAll} aria-label="Select all verses" />
             <span>Reference</span>
             <span>Scripture</span>
           </div>
@@ -339,18 +333,10 @@ function Scriptures() {
             return (
               <div
                 key={id}
-                className={picked[id] || activeVerse === id ? "verse on" : "verse"}
-                onClick={() => setActiveVerse(id)}
+                className={picked[id] ? "verse on" : "verse"}
+                onClick={(event) => selectVerse(id, event)}
                 onDoubleClick={() => store.addScripture([hit], version)}
               >
-                <input
-                  type="checkbox"
-                  checked={Boolean(picked[id])}
-                  aria-label={`Select ${hit.book} ${hit.chapter}:${hit.verse}`}
-                  onChange={() => setPicked((current) => ({ ...current, [id]: !current[id] }))}
-                  onClick={(event) => event.stopPropagation()}
-                  onDoubleClick={(event) => event.stopPropagation()}
-                />
                 <b>{hit.book} {hit.chapter}:{hit.verse}</b>
                 <span>{hit.text}</span>
               </div>
