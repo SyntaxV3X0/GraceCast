@@ -6,7 +6,7 @@ All notable changes to GraceCast are listed here.
 
 ### Changes
 
-- The live-column adjuster now runs from the workspace down to the bottom of the window.
+- The live-column adjuster now runs from the workspace down to the bottom of the window. The live preview stays centered, and the volume slider stays visible.
 - Question-mark hints and the Hide hints button are gone. Hold the pointer on a button for two seconds to see its hint, then move away to hide it.
 - The Media tab uses a square import target. Click it to open File Explorer, or drag files onto it to import them.
 - Light mode uses softer gray surfaces instead of pure white.
