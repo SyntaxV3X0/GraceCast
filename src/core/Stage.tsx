@@ -307,12 +307,22 @@ type HeldFrame = {
   kind: "live" | "black" | "logo";
   slide: OutputSlide | null;
   logoUrl?: string;
+  theme: OutputTheme;
 };
 
 const COVER_FADE_MS = 1600;
 
-function isLiveView(view: string) {
-  return view.startsWith("live");
+function liveItemIdOf(view: string) {
+  if (!view.startsWith("live:")) return null;
+  const body = view.slice(5);
+  const cut = body.lastIndexOf(":");
+  return cut >= 0 ? body.slice(0, cut) : body;
+}
+
+function sameLiveItem(from: string, to: string) {
+  const left = liveItemIdOf(from);
+  const right = liveItemIdOf(to);
+  return Boolean(left && right && left === right);
 }
 
 function coverPlate(theme: OutputTheme, black: boolean): CSSProperties {
@@ -331,7 +341,7 @@ function RevealPlate({ plate }: { plate?: CSSProperties }) {
   return <div className="reveal-plate" style={plate} aria-hidden />;
 }
 
-function HeldLayer({ frame, className, theme, clip, ms, plate, fit }: {
+function HeldLayer({ frame, className, theme, clip, ms, plate, fit, scene }: {
   frame: HeldFrame;
   className: string;
   theme: OutputTheme;
@@ -339,13 +349,17 @@ function HeldLayer({ frame, className, theme, clip, ms, plate, fit }: {
   ms: string;
   plate?: CSSProperties;
   fit: "contain" | "cover";
+  scene?: boolean;
 }) {
   if (frame.kind === "live") {
+    const heldTheme = frame.theme || theme;
     return (
-      <div className={className} style={{ ["--slide-ms" as string]: ms, ...plate }}>
+      <div className={className} style={{ ["--slide-ms" as string]: ms, background: scene ? heldTheme.background : undefined, ...plate }}>
+        {scene && <Backdrop theme={heldTheme} {...clip} />}
+        {scene && (heldTheme.backgroundUrl || frame.slide?.mediaUrl) && <div className="scrim" />}
         <RevealPlate plate={plate} />
-        {plate && theme.backgroundUrl && <div className="scrim" />}
-        <SlideBody theme={theme} slide={frame.slide} fit={fit} {...clip} />
+        {plate && heldTheme.backgroundUrl && <div className="scrim" />}
+        <SlideBody theme={heldTheme} slide={frame.slide} fit={fit} {...clip} />
       </div>
     );
   }
@@ -376,9 +390,8 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const [seenView, setSeenView] = useState(view);
   const [coverFade, setCoverFade] = useState(false);
   if (view !== seenView) {
-    const slideChange = isLiveView(view) && isLiveView(seenView);
     setSeenView(view);
-    setCoverFade(!slideChange);
+    setCoverFade(!sameLiveItem(view, seenView));
   }
   const style = coverFade ? "fade" : (state.transition || "none");
   const motion = useSlideMotion(view, style, transport);
@@ -387,7 +400,7 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const pan = style === "pan-up" || style === "pan-down" ? style : null;
   const reveal = style === "wipe" || style === "wipe-vertical" || style === "circle";
   const nextHeld: HeldFrame | null = view === "black" || view === "logo" || view.startsWith("live")
-    ? { key: view, kind: view === "black" ? "black" : view === "logo" ? "logo" : "live", slide: page, logoUrl: state.logoUrl }
+    ? { key: view, kind: view === "black" ? "black" : view === "logo" ? "logo" : "live", slide: page, logoUrl: state.logoUrl, theme }
     : null;
   const heldRef = useRef<HeldFrame | null>(null);
   const nextHeldRef = useRef(nextHeld);
@@ -396,9 +409,9 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   useLayoutEffect(() => {
     if (prevView.current === view) return;
     const previous = heldRef.current;
-    const slideChange = isLiveView(view) && isLiveView(prevView.current);
-    if (!slideChange && transport && previous && previous.key !== view) setLeaving(previous);
-    else if (slideChange && transport && (pan || reveal) && previous && previous.key !== view) setLeaving(previous);
+    const pageChange = sameLiveItem(view, prevView.current);
+    if (!pageChange && transport && previous && previous.key !== view) setLeaving(previous);
+    else if (pageChange && transport && (pan || reveal) && previous && previous.key !== view) setLeaving(previous);
     else setLeaving(null);
   }, [view, transport, pan, reveal]);
   useEffect(() => {
@@ -419,11 +432,13 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const showLiveLayer = view.startsWith("live");
   const motionClass = motion && motion !== "pan-up" && motion !== "pan-down" ? `slide-layer anim-${motion}` : "slide-layer";
   const textSlide = view.startsWith("live") && isTextSlide(page);
-  const enterClass = pan
-    ? (leaving && !textSlide ? `slide-layer anim-${pan}` : "slide-layer")
-    : reveal
-      ? (leaving ? `slide-layer anim-${style}` : "slide-layer")
-      : motionClass;
+  const enterClass = coverFade
+    ? "slide-layer anim-fade"
+    : pan
+      ? (leaving && !textSlide ? `slide-layer anim-${pan}` : "slide-layer")
+      : reveal
+        ? (leaving ? `slide-layer anim-${style}` : "slide-layer")
+        : motionClass;
   const clearFade = view === "clear" && coverFade && Boolean(leaving);
   const onRevealEnd = (event: AnimationEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
@@ -433,19 +448,26 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   };
   const exitClass = pan === "pan-down" ? "slide-layer pan-out-down" : pan === "pan-up" ? "slide-layer pan-out-up" : "slide-layer";
   const lyricPan = Boolean(pan && leaving?.kind === "live" && view.startsWith("live") && isTextSlide(leaving.slide) && isTextSlide(page));
+  const itemCrossfade = Boolean(transport && coverFade && leaving?.kind === "live" && view.startsWith("live") && !sameLiveItem(leaving.key, view));
   const plate = reveal && leaving ? coverPlate(theme, view === "black" || view === "logo") : undefined;
+  const rootBackground = view === "black" || view === "logo" ? "#000" : itemCrossfade && leaving ? leaving.theme.background : theme.background;
   return (
     <div className={audience ? "frame audience" : "frame"} ref={ref} style={{ ["--stage-w" as string]: `${width}px` }}>
       <div className="pixel" style={{ width, height, marginLeft: -width / 2, marginTop: -height / 2, transform: `scale(${scale})` }}>
-        <div className="slide-root" style={{ width, height, background: view === "black" || view === "logo" ? "#000" : theme.background, fontFamily: theme.fontFamily }}>
-          {showProgram && <Backdrop theme={theme} {...clip} />}
-          {showProgram && (theme.backgroundUrl || page?.mediaUrl) && <div className="scrim" />}
+        <div className="slide-root" style={{ width, height, background: rootBackground, fontFamily: theme.fontFamily }}>
+          {itemCrossfade && leaving && <HeldLayer frame={leaving} className="slide-layer" theme={theme} clip={clip} ms={ms} fit={fit} scene />}
+          {showProgram && (
+            <div className={itemCrossfade ? "slide-layer anim-fade" : undefined} style={itemCrossfade ? { ["--slide-ms" as string]: ms } : undefined}>
+              <Backdrop theme={theme} {...clip} />
+              {(theme.backgroundUrl || page?.mediaUrl) && <div className="scrim" />}
+            </div>
+          )}
           {lyricPan && pan && (
             <div className="slide-layer">
               <LyricPan theme={theme} current={page} previous={leaving?.slide ?? null} pan={pan} ms={ms} />
             </div>
           )}
-          {!lyricPan && leaving && <HeldLayer frame={leaving} className={clearFade ? "slide-layer anim-fade-out" : exitClass} theme={theme} clip={clip} ms={ms} fit={fit} plate={reveal && leaving.kind === "live" ? coverPlate(theme, false) : undefined} />}
+          {!lyricPan && leaving && !itemCrossfade && <HeldLayer frame={leaving} className={clearFade ? "slide-layer anim-fade-out" : exitClass} theme={theme} clip={clip} ms={ms} fit={fit} plate={reveal && leaving.kind === "live" ? coverPlate(theme, false) : undefined} />}
           {!lyricPan && showLiveLayer && (
             <div key={view} className={view.startsWith("live") ? enterClass : "slide-layer"} style={{ ["--slide-ms" as string]: ms, ...plate }} onAnimationEnd={reveal ? onRevealEnd : undefined}>
               <RevealPlate plate={plate} />

@@ -241,6 +241,11 @@ function destroyOutput() {
 
 function ensureOutput() {
   if (output && !output.isDestroyed()) {
+    if (output.isVisible()) {
+      sendLive(output);
+      notifyOutput();
+      return output;
+    }
     revealOutput();
     return output;
   }
