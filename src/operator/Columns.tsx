@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DragEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { Stage } from "../core/Stage";
-import { mediaSrc, presentPages, resolveTheme, scriptureHeading } from "../core/slides";
+import { mediaSrc, presentPages, resolveTheme } from "../core/slides";
 import type { MediaItem, OutputSlide, Presentation, ServiceItem, Song } from "../core/types";
 import { dragSchedule, readDrop } from "./dnd";
 import { Hinted } from "./hints";
@@ -313,8 +313,7 @@ export function Columns() {
                   {page.mediaUrl && page.kind === "video" && <video className="thumb-media" src={page.mediaUrl} muted />}
                   {page.mediaUrl && page.kind !== "video" && page.kind !== "image" && <img className="thumb-media dim" src={page.mediaUrl} alt="" />}
                   <span className="thumb-copy">
-                    {page.kind === "bible" && page.title && <b>{scriptureHeading(page.title, page.reference)}</b>}
-                    {page.kind !== "lyrics" && page.kind !== "bible" && page.title && <b>{page.title}</b>}
+                    {page.kind !== "lyrics" && page.title && <b>{page.title}</b>}
                     {lines.map((line, lineIndex) => <span key={`${line}-${lineIndex}`}>{line}</span>)}
                     {page.reference && <small>{page.reference}</small>}
                   </span>

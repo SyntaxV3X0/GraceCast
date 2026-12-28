@@ -642,7 +642,7 @@ function Themes() {
       <div className="editor theme-form">
         <div className="row-tools">
           <strong>{theme.name}</strong>
-          <span className="hint">{theme.id === "theme-scripture" ? "This theme is used for scripture." : "This theme is used for songs."}</span>
+          <span className="hint">{theme.id === "theme-scripture" ? "This theme is used for scripture. Title size, font, and title color apply to the verse title and the Bible version under the passage." : "This theme is used for songs."}</span>
         </div>
         <div className="theme-grid">
           <label>Background <input type="color" value={toHex(theme.background)} onChange={(event) => update({ ...theme, background: event.target.value })} /></label>

@@ -27,7 +27,7 @@ All notable changes to GraceCast are listed here.
 - In dark mode, every screen in the projector display list stays readable.
 - Preview chorus slides use the same red as Chorus in the song editor.
 - Double-click a schedule item to send it to the output. Right-click a song or presentation to update it.
-- Scripture slides show the verse and Bible version as the title, and the version stays under the verses. Themes → Scriptures has a Title color control for that title.
+- Scripture titles show the verse. The Bible version stays under the passage, and Themes → Scriptures sets the title size, font, and color for that verse title and version.
 
 ## 1.2.0 - 2026-12-22
 
