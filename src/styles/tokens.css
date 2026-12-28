@@ -49,6 +49,10 @@ body {
   letter-spacing: -0.01em;
 }
 button, input, select, textarea { font: inherit; color: inherit; }
+option {
+  color: #1c1c1c;
+  background-color: #ffffff;
+}
 button { cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: default; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
