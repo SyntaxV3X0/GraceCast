@@ -389,9 +389,15 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const prevView = useRef(view);
   const [seenView, setSeenView] = useState(view);
   const [coverFade, setCoverFade] = useState(false);
+  const [sceneHold, setSceneHold] = useState(false);
+  const settledScene = useRef(false);
+  const coverFrame = useRef<HeldFrame | null>(null);
   if (view !== seenView) {
+    const fromCover = seenView === "logo" || seenView === "black";
     setSeenView(view);
     setCoverFade(!sameLiveItem(view, seenView));
+    setSceneHold(fromCover && view.startsWith("live"));
+    settledScene.current = false;
   }
   const style = coverFade ? "fade" : (state.transition || "none");
   const motion = useSlideMotion(view, style, transport);
@@ -424,7 +430,10 @@ export function Stage({ state, audience = false, transport = false }: { state: O
     return () => window.clearTimeout(timer);
   }, [leaving, durationMs, reveal]);
   useEffect(() => {
-    if (!coverFade) return;
+    if (!coverFade) {
+      setSceneHold(false);
+      return;
+    }
     const timer = window.setTimeout(() => setCoverFade(false), COVER_FADE_MS);
     return () => window.clearTimeout(timer);
   }, [coverFade, view]);
@@ -432,7 +441,9 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const showLiveLayer = view.startsWith("live");
   const motionClass = motion && motion !== "pan-up" && motion !== "pan-down" ? `slide-layer anim-${motion}` : "slide-layer";
   const textSlide = view.startsWith("live") && isTextSlide(page);
-  const enterClass = coverFade
+  const enterClass = sceneHold || settledScene.current
+    ? "slide-layer"
+    : coverFade
     ? "slide-layer anim-fade"
     : pan
       ? (leaving && !textSlide ? `slide-layer anim-${pan}` : "slide-layer")
@@ -449,17 +460,30 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const exitClass = pan === "pan-down" ? "slide-layer pan-out-down" : pan === "pan-up" ? "slide-layer pan-out-up" : "slide-layer";
   const lyricPan = Boolean(pan && leaving?.kind === "live" && view.startsWith("live") && isTextSlide(leaving.slide) && isTextSlide(page));
   const itemCrossfade = Boolean(transport && coverFade && leaving?.kind === "live" && view.startsWith("live") && !sameLiveItem(leaving.key, view));
+  const heldCover = leaving && (leaving.kind === "logo" || leaving.kind === "black")
+    ? leaving
+    : heldRef.current && (heldRef.current.kind === "logo" || heldRef.current.kind === "black")
+      ? heldRef.current
+      : null;
+  if (sceneHold && heldCover) coverFrame.current = heldCover;
+  if (!sceneHold) coverFrame.current = null;
+  const coverToLive = Boolean(transport && sceneHold && view.startsWith("live") && (heldCover || coverFrame.current));
+  const heldLogo = heldCover || coverFrame.current;
+  const sceneFade = itemCrossfade || coverToLive;
+  if (sceneHold) settledScene.current = true;
   const plate = reveal && leaving ? coverPlate(theme, view === "black" || view === "logo") : undefined;
   const rootBackground = view === "black" || view === "logo" ? "#000" : itemCrossfade && leaving ? leaving.theme.background : theme.background;
   return (
     <div className={audience ? "frame audience" : "frame"} ref={ref} style={{ ["--stage-w" as string]: `${width}px` }}>
       <div className="pixel" style={{ width, height, marginLeft: -width / 2, marginTop: -height / 2, transform: `scale(${scale})` }}>
         <div className="slide-root" style={{ width, height, background: rootBackground, fontFamily: theme.fontFamily }}>
+          {coverToLive && heldLogo && <HeldLayer frame={heldLogo} className="slide-layer" theme={theme} clip={clip} ms={ms} fit={fit} />}
           {itemCrossfade && leaving && <HeldLayer frame={leaving} className="slide-layer" theme={theme} clip={clip} ms={ms} fit={fit} scene />}
           {showProgram && (
-            <div className={itemCrossfade ? "slide-layer anim-fade" : undefined} style={itemCrossfade ? { ["--slide-ms" as string]: ms } : undefined}>
+            <div className={sceneFade ? "slide-layer anim-fade" : undefined} style={sceneFade ? { ["--slide-ms" as string]: ms, background: coverToLive ? theme.background : undefined } : undefined}>
               <Backdrop theme={theme} {...clip} />
               {(theme.backgroundUrl || page?.mediaUrl) && <div className="scrim" />}
+              {coverToLive && showLiveLayer && <SlideBody theme={theme} slide={page} fit={fit} {...clip} />}
             </div>
           )}
           {lyricPan && pan && (
@@ -467,8 +491,8 @@ export function Stage({ state, audience = false, transport = false }: { state: O
               <LyricPan theme={theme} current={page} previous={leaving?.slide ?? null} pan={pan} ms={ms} />
             </div>
           )}
-          {!lyricPan && leaving && !itemCrossfade && <HeldLayer frame={leaving} className={clearFade ? "slide-layer anim-fade-out" : exitClass} theme={theme} clip={clip} ms={ms} fit={fit} plate={reveal && leaving.kind === "live" ? coverPlate(theme, false) : undefined} />}
-          {!lyricPan && showLiveLayer && (
+          {!lyricPan && leaving && !itemCrossfade && !coverToLive && <HeldLayer frame={leaving} className={clearFade ? "slide-layer anim-fade-out" : exitClass} theme={theme} clip={clip} ms={ms} fit={fit} plate={reveal && leaving.kind === "live" ? coverPlate(theme, false) : undefined} />}
+          {!lyricPan && showLiveLayer && !coverToLive && (
             <div key={view} className={view.startsWith("live") ? enterClass : "slide-layer"} style={{ ["--slide-ms" as string]: ms, ...plate }} onAnimationEnd={reveal ? onRevealEnd : undefined}>
               <RevealPlate plate={plate} />
               {plate && theme.backgroundUrl && view.startsWith("live") && <div className="scrim" />}
