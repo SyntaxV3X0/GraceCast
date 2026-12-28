@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
-import { formatClock, timerRemaining } from "./slides";
+import { formatClock, scriptureHeading, timerRemaining } from "./slides";
 import type { OutputSlide, OutputState, OutputTheme, TransitionStyle } from "./types";
 
 function useScale(fill: boolean) {
@@ -220,14 +220,14 @@ function SlideBody({
             <div className="copy-pad" style={{ flexGrow: vertical, flexShrink: 0, flexBasis: 0, minHeight: 0 }} aria-hidden />
             <div className="copy-body" style={{ flex: "0 0 auto" }}>
               {slide.title && slide.kind !== "lyrics" && (
-                <div className={slide.kind === "text" ? "title" : "kicker"} style={{ fontSize: slide.kind === "text" ? theme.titleSize : Math.round(theme.titleSize * 0.42) }}>
-                  {slide.title}
+                <div className={slide.kind === "text" ? "title" : "kicker"} style={{ fontSize: slide.kind === "text" ? theme.titleSize : Math.round(theme.titleSize * 0.42), color: slide.kind === "bible" ? (theme.titleColor || theme.textColor) : undefined, opacity: slide.kind === "bible" ? 1 : undefined }}>
+                  {slide.kind === "bible" ? scriptureHeading(slide.title, slide.reference) : slide.title}
                 </div>
               )}
               {slide.lines.map((line, index) => (
                 <div key={`${line}-${index}`} style={{ fontSize: slide.accent === "title" ? theme.titleSize : theme.bodySize, color: slide.kind === "lyrics" && slide.accent === "title" ? "#ffe14a" : undefined }}>{line}</div>
               ))}
-              {slide.reference && <div className="cite">{slide.reference}</div>}
+              {slide.reference && slide.kind !== "bible" && <div className="cite">{slide.reference}</div>}
             </div>
             <div className="copy-pad" style={{ flexGrow: 100 - vertical, flexShrink: 0, flexBasis: 0, minHeight: 0 }} aria-hidden />
           </div>
@@ -246,14 +246,14 @@ function LyricLines({ theme, slide }: { theme: OutputTheme; slide: OutputSlide |
   return (
     <>
       {slide.title && slide.kind !== "lyrics" && (
-        <div className={slide.kind === "text" ? "title" : "kicker"} style={{ fontSize: slide.kind === "text" ? theme.titleSize : Math.round(theme.titleSize * 0.42) }}>
-          {slide.title}
+        <div className={slide.kind === "text" ? "title" : "kicker"} style={{ fontSize: slide.kind === "text" ? theme.titleSize : Math.round(theme.titleSize * 0.42), color: slide.kind === "bible" ? (theme.titleColor || theme.textColor) : undefined, opacity: slide.kind === "bible" ? 1 : undefined }}>
+          {slide.kind === "bible" ? scriptureHeading(slide.title, slide.reference) : slide.title}
         </div>
       )}
       {slide.lines.map((line, index) => (
         <div key={`${line}-${index}`} style={{ fontSize: slide.accent === "title" ? theme.titleSize : theme.bodySize, color: slide.kind === "lyrics" && slide.accent === "title" ? "#ffe14a" : undefined }}>{line}</div>
       ))}
-      {slide.reference && <div className="cite">{slide.reference}</div>}
+      {slide.reference && slide.kind !== "bible" && <div className="cite">{slide.reference}</div>}
     </>
   );
 }

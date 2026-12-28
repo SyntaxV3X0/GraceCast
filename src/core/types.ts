@@ -58,6 +58,7 @@ export type Theme = {
   titleSize: number;
   bodySize: number;
   textColor: string;
+  titleColor?: string;
   align: "left" | "center" | "right";
   vertical: number;
   shadow: boolean;
@@ -124,6 +125,7 @@ export type OutputTheme = {
   titleSize: number;
   bodySize: number;
   textColor: string;
+  titleColor?: string;
   align: "left" | "center" | "right";
   vertical: number;
   shadow: boolean;

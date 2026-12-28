@@ -99,6 +99,10 @@ export function scripturePages(itemId: string, verses: { verse: number; text: st
   return pages;
 }
 
+export function scriptureHeading(title?: string, reference?: string) {
+  return [title, reference].filter(Boolean).join(" ");
+}
+
 export function passageLabel(verses: { verse: number; text: string; book: string; chapter: number }[]) {
   if (!verses.length) return "Scripture";
   const first = verses[0];
@@ -128,6 +132,7 @@ export function toOutputTheme(theme: Theme, media: MediaItem[], backgroundMediaI
     titleSize: theme.titleSize,
     bodySize: theme.bodySize,
     textColor: theme.textColor,
+    titleColor: theme.titleColor || theme.textColor,
     align: theme.align,
     vertical: theme.vertical ?? 50,
     shadow: theme.shadow,

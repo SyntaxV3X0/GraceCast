@@ -647,6 +647,9 @@ function Themes() {
         <div className="theme-grid">
           <label>Background <input type="color" value={toHex(theme.background)} onChange={(event) => update({ ...theme, background: event.target.value })} /></label>
           <label>Text <input type="color" value={toHex(theme.textColor)} onChange={(event) => update({ ...theme, textColor: event.target.value })} /></label>
+          {theme.id === "theme-scripture" && (
+            <label>Title color <input type="color" value={toHex(theme.titleColor || theme.textColor)} onChange={(event) => update({ ...theme, titleColor: event.target.value })} /></label>
+          )}
           <label>Font
             <select value={theme.fontFamily} onChange={(event) => update({ ...theme, fontFamily: event.target.value })}>
               {FONTS.map((font) => <option key={font}>{font}</option>)}

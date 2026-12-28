@@ -40,6 +40,7 @@ export const themeScripture: Theme = {
   titleSize: 48,
   bodySize: 40,
   textColor: "#f3efe2",
+  titleColor: "#f3efe2",
   align: "center",
   vertical: 50,
   shadow: true,
