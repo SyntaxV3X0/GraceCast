@@ -227,7 +227,7 @@ function SlideBody({
               {slide.lines.map((line, index) => (
                 <div key={`${line}-${index}`} style={{ fontSize: slide.accent === "title" ? theme.titleSize : theme.bodySize, color: slide.kind === "lyrics" && slide.accent === "title" ? "#ffe14a" : undefined }}>{line}</div>
               ))}
-              {slide.reference && slide.kind !== "bible" && <div className="cite">{slide.reference}</div>}
+              {slide.reference && <div className="cite">{slide.reference}</div>}
             </div>
             <div className="copy-pad" style={{ flexGrow: 100 - vertical, flexShrink: 0, flexBasis: 0, minHeight: 0 }} aria-hidden />
           </div>
@@ -253,7 +253,7 @@ function LyricLines({ theme, slide }: { theme: OutputTheme; slide: OutputSlide |
       {slide.lines.map((line, index) => (
         <div key={`${line}-${index}`} style={{ fontSize: slide.accent === "title" ? theme.titleSize : theme.bodySize, color: slide.kind === "lyrics" && slide.accent === "title" ? "#ffe14a" : undefined }}>{line}</div>
       ))}
-      {slide.reference && slide.kind !== "bible" && <div className="cite">{slide.reference}</div>}
+      {slide.reference && <div className="cite">{slide.reference}</div>}
     </>
   );
 }

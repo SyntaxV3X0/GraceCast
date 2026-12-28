@@ -316,7 +316,7 @@ export function Columns() {
                     {page.kind === "bible" && page.title && <b>{scriptureHeading(page.title, page.reference)}</b>}
                     {page.kind !== "lyrics" && page.kind !== "bible" && page.title && <b>{page.title}</b>}
                     {lines.map((line, lineIndex) => <span key={`${line}-${lineIndex}`}>{line}</span>)}
-                    {page.reference && page.kind !== "bible" && <small>{page.reference}</small>}
+                    {page.reference && <small>{page.reference}</small>}
                   </span>
                 </span>
                 <span className="thumb-bar" style={{ background: look.color }}>
