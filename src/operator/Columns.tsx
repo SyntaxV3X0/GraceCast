@@ -10,7 +10,7 @@ import { useSanctuary } from "./store";
 function sectionLook(title?: string) {
   const tag = (title || "").trim();
   if (/^pre[-\s]?chorus/i.test(tag)) return { letter: "P", color: "#ff4fa3" };
-  if (/^chorus/i.test(tag)) return { letter: "C", color: "#e91e8c" };
+  if (/^chorus/i.test(tag)) return { letter: "C", color: "#ff4d4d" };
   if (/^verse/i.test(tag)) return { letter: "S", color: "#1e88e5" };
   if (/^bridge/i.test(tag)) return { letter: "B", color: "#9b4dca" };
   if (/^tag/i.test(tag)) return { letter: "T", color: "#e53935" };
