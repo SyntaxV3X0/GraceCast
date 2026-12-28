@@ -30,6 +30,7 @@ All notable changes to GraceCast are listed here.
 - Scripture titles show the verse. The Bible version stays under the passage, and Themes → Scriptures sets the title size, font, and color for that verse title and version.
 - Videos load in byte ranges and play continuously. The operator and output screens refresh at the display rate.
 - Switching to another schedule item keeps the output full screen and fades to the new item at the slowest speed.
+- While the logo is on screen, selecting a schedule item shows a Live button next to Clear. Live fades that item onto the output at the slowest speed.
 
 ## 1.2.0 - 2026-12-22
 

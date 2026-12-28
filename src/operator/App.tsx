@@ -177,6 +177,11 @@ export function App() {
         <Hinted text="Clears the live screen. Press again to bring the slide back.">
           <button type="button" className={store.live.clear ? "btn on" : "btn"} onClick={() => store.toggleClear()}>Clear</button>
         </Hinted>
+        {store.live.logo && store.previewItem && (
+          <Hinted text="Fades the selected schedule item onto the live screen.">
+            <button type="button" className="btn primary" onClick={() => store.goLive()}>Live</button>
+          </Hinted>
+        )}
         <span className="spacer" />
         <Hinted text="Switches the operator window between light and dark.">
           <button type="button" className="btn icon" onClick={() => store.setMode(store.mode === "dark" ? "light" : "dark")} aria-label="Toggle light and dark mode">
