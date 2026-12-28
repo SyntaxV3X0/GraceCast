@@ -2,7 +2,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { importApiBible, importBibleFile, importBibleText, listApiBibles, type ApiBible } from "../core/bibleLibrary";
 import { Hinted } from "./hints";
 
+const BIBLE_LIST = "https://biblelist.netlify.app/";
+
 type Step = "choose" | "api" | "local" | "importing" | "done" | "error";
+
+async function openBibleList() {
+  if (window.sanctuary?.openExternal) {
+    await window.sanctuary.openExternal(BIBLE_LIST);
+    return;
+  }
+  window.open(BIBLE_LIST, "_blank", "noopener,noreferrer");
+}
+
+function BibleListLink() {
+  return (
+    <p>
+      Download any Bible version from{" "}
+      <button type="button" className="text-link" onClick={() => void openBibleList()}>{BIBLE_LIST}</button>
+      , then import the XML file here.
+    </p>
+  );
+}
 
 export function BibleImport({ onClose, onImported }: { onClose: () => void; onImported: (id: string) => void }) {
   const [step, setStep] = useState<Step>("choose");
@@ -84,6 +104,7 @@ export function BibleImport({ onClose, onImported }: { onClose: () => void; onIm
         {step === "choose" && (
           <>
             <p>Add a Bible from the internet or from a file on this computer.</p>
+            <BibleListLink />
             <div className="import-choices">
               <button type="button" className="import-choice" onClick={() => setStep("api")}>
                 <GlobeIcon />
@@ -118,6 +139,7 @@ export function BibleImport({ onClose, onImported }: { onClose: () => void; onIm
         )}
         {step === "local" && (
           <>
+            <BibleListLink />
             <p>Supported formats:</p>
             <ul className="import-formats">
               <li><b>XML</b>: Zefania / OSIS / EasyWorship / OpenSong</li>

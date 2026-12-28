@@ -6,7 +6,7 @@ GraceCast is a Windows app for running a church service on a projector. The oper
 
 - Build a schedule and send the preview live, or clear the screen to black, a logo, or nothing.
 - Edit songs with section markers. A blank line starts a new slide. The word “Title” stays in the editor. On the screen, that line is shown in yellow.
-- Look up scripture offline. The King James Version and the American Standard Version are included. Use + on the Scriptures tab to add another Bible from a free download or a local XML or JSON file. Pick verses and add them to the schedule.
+- Look up scripture offline. The King James Version and the American Standard Version are included. Use + on the Scriptures tab to add another Bible from a free download or a local XML or JSON file. Download any Bible version from [Bible List](https://biblelist.netlify.app/), then import the XML file. Pick verses and add them to the schedule.
 - Keep images and videos in a media library, with a preview for each file. Click the import square or drag files onto it to add them.
 - Style slides with themes. The dark theme is named Night.
 - Move between slides with fades, wipes, a circle reveal, and lyric pans.
@@ -28,7 +28,7 @@ A Windows setup is built with:
 npm run pack
 ```
 
-That produces `GraceCast Setup 1.2.0.exe`.
+That produces `GraceCast Setup 1.3.0.exe`.
 
 ## Changelog
 

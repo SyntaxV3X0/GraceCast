@@ -414,8 +414,11 @@ app.whenReady().then(() => {
     } catch {
       return false;
     }
-    if (parsed.protocol !== "https:" || parsed.hostname !== "github.com") return false;
-    if (parsed.pathname !== "/SyntaxV3X0/GraceCast/issues/new" && parsed.pathname !== "/SyntaxV3X0/GraceCast/issues") return false;
+    if (parsed.protocol !== "https:") return false;
+    const githubIssue = parsed.hostname === "github.com"
+      && (parsed.pathname === "/SyntaxV3X0/GraceCast/issues/new" || parsed.pathname === "/SyntaxV3X0/GraceCast/issues");
+    const bibleList = parsed.hostname === "biblelist.netlify.app";
+    if (!githubIssue && !bibleList) return false;
     await shell.openExternal(parsed.toString());
     return true;
   });

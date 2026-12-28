@@ -2,10 +2,16 @@
 
 All notable changes to GraceCast are listed here.
 
-## Unreleased
+## 1.3.0 - 2026-12-28
+
+### New features
+
+- Import scripture includes a link to [Bible List](https://biblelist.netlify.app/). Download any Bible version there, then import the XML file.
 
 ### Changes
 
+- Version is now 1.3.0.
+- The Windows setup is `GraceCast Setup 1.3.0.exe`.
 - The live-column adjuster now runs from the workspace down to the bottom of the window. The live preview stays centered, and the volume slider stays visible.
 - Question-mark hints and the Hide hints button are gone. Hold the pointer on a button for two seconds to see its hint, then move away to hide it.
 - The Media tab uses a square import target. Click it to open File Explorer, or drag files onto it to import them.
