@@ -397,24 +397,7 @@ body.resizing-row, body.resizing-row * { cursor: row-resize !important; }
 .anim-card:hover .anim-swatch.anim-slide::after { animation: rise-slide 0.8s ease both; }
 .anim-card:hover .anim-swatch.anim-slide-up::after { animation: rise-slide-up 0.8s ease both; }
 .anim-card:hover .anim-swatch.anim-slide-down::after { animation: rise-slide-down 0.8s ease both; }
-.anim-swatch.anim-pan-up::before,
-.anim-swatch.anim-pan-down::before {
-  content: ""; position: absolute; inset: 8px 28px; border-radius: 6px; background: var(--muted);
-}
-.anim-card:hover .anim-swatch.anim-pan-up::before { animation: pan-up-out 0.8s ease both; }
-.anim-card:hover .anim-swatch.anim-pan-up::after { animation: pan-up-in 0.8s ease both; }
-.anim-card:hover .anim-swatch.anim-pan-down::before { animation: pan-down-out 0.8s ease both; }
-.anim-card:hover .anim-swatch.anim-pan-down::after { animation: pan-down-in 0.8s ease both; }
-.anim-card:hover .anim-swatch.anim-push::after { animation: rise-push 0.8s ease both; }
 .anim-card:hover .anim-swatch.anim-zoom::after { animation: rise-zoom 0.8s ease both; }
-.anim-swatch.anim-wipe::before,
-.anim-swatch.anim-wipe-vertical::before,
-.anim-swatch.anim-circle::before {
-  content: ""; position: absolute; inset: 8px 28px; border-radius: 6px; background: var(--muted);
-}
-.anim-card:hover .anim-swatch.anim-wipe::after { animation: rise-wipe 0.8s linear both; }
-.anim-card:hover .anim-swatch.anim-wipe-vertical::after { animation: rise-wipe-vertical 0.8s linear both; }
-.anim-card:hover .anim-swatch.anim-circle::after { animation: rise-circle-swatch 0.8s linear both; }
 .anim-speed { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
 .anim-speed input { flex: 1; accent-color: var(--blue); }
 .anim-speed span { color: var(--text); min-width: 92px; }

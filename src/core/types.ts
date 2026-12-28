@@ -166,7 +166,7 @@ export type DisplayInfo = {
   primary: boolean;
 };
 
-export type TransitionStyle = "none" | "fade" | "dissolve" | "slide" | "slide-up" | "slide-down" | "pan-up" | "pan-down" | "push" | "zoom" | "wipe" | "wipe-vertical" | "circle";
+export type TransitionStyle = "none" | "fade" | "dissolve" | "slide" | "slide-up" | "slide-down" | "zoom";
 
 export type LibraryTab = "songs" | "scriptures" | "media" | "presentations" | "themes" | "animations";
 

@@ -686,13 +686,7 @@ const ANIMATIONS: { id: TransitionStyle; label: string; detail: string }[] = [
   { id: "slide", label: "Slide", detail: "The next slide glides in from the right" },
   { id: "slide-up", label: "Slide up", detail: "The next slide rises from below" },
   { id: "slide-down", label: "Slide down", detail: "The next slide drops from above" },
-  { id: "pan-up", label: "Pan up", detail: "The previous slide glides up while the next slide glides in" },
-  { id: "pan-down", label: "Pan down", detail: "The previous slide glides down while the next slide glides in" },
-  { id: "push", label: "Push", detail: "The next slide pushes across" },
   { id: "zoom", label: "Zoom", detail: "The next slide settles in from larger" },
-  { id: "wipe", label: "Horizontal wipe", detail: "The next slide wipes across from the left. The previous slide stays put" },
-  { id: "wipe-vertical", label: "Vertical wipe", detail: "The next slide wipes down from the top. The previous slide stays put" },
-  { id: "circle", label: "Circle reveal", detail: "A circle opens from the center and reveals the next slide" },
 ];
 
 function paceLabel(ms: number) {

@@ -40,12 +40,13 @@ import type {
 
 type VerseLike = { book: string; chapter: number; verse: number; text: string };
 
-const TRANSITIONS = new Set<string>(["none", "fade", "dissolve", "slide", "slide-up", "slide-down", "pan-up", "pan-down", "push", "zoom", "wipe", "wipe-vertical", "circle"]);
+const TRANSITIONS = new Set<string>(["none", "fade", "dissolve", "slide", "slide-up", "slide-down", "zoom"]);
+const RETIRED = new Set(["move-up", "move-down", "pan-up", "pan-down", "push", "wipe", "wipe-vertical", "circle"]);
 
 function normalizeTransition(style: string | undefined): TransitionStyle | undefined {
-  if (style === "move-up") return "pan-up";
-  if (style === "move-down") return "pan-down";
-  if (style && TRANSITIONS.has(style)) return style as TransitionStyle;
+  if (!style) return undefined;
+  if (RETIRED.has(style)) return "fade";
+  if (TRANSITIONS.has(style)) return style as TransitionStyle;
   return undefined;
 }
 
@@ -303,7 +304,7 @@ export function SanctuaryProvider({ children }: { children: ReactNode }) {
         theme,
         media: nextMedia,
         logoUrl: logoUrlOf(nextMedia, settings?.logoMediaId),
-        transition: settings?.transition || "fade",
+        transition: normalizeTransition(settings?.transition) || "fade",
         transitionMs: settings?.transitionMs || 600,
       });
       const displays = window.sanctuary ? await window.sanctuary.listDisplays() : [];

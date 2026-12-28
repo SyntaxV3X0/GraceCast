@@ -7,11 +7,17 @@ All notable changes to GraceCast are listed here.
 ### New features
 
 - Import scripture includes a link to [Bible List](https://biblelist.netlify.app/). Download any Bible version there, then import the XML file.
+- While the logo is on screen, selecting a schedule item shows a Live button next to Clear. Live fades that item onto the output at the slowest speed.
+- Double-click a schedule item to send it to the output.
+- Right-click a song in the schedule to update it or change its background.
+- Right-click a preview slide to delete it, or press Delete to remove the selected preview slide.
+- New opens the song editor on the new song. The lyrics start with Title and Verse 1.
 
 ### Changes
 
 - Version is now 1.3.0.
 - The Windows setup is `GraceCast Setup 1.3.0.exe`.
+- Animations keeps None, Fade, Dissolve, Slide, Slide up, Slide down, and Zoom. Pan up, Pan down, Push, Horizontal wipe, Vertical wipe, and Circle reveal are removed. A saved choice of a removed style falls back to Fade.
 - The live-column adjuster now runs from the workspace down to the bottom of the window. The live preview stays centered, and the volume slider stays visible.
 - Question-mark hints and the Hide hints button are gone. Hold the pointer on a button for two seconds to see its hint, then move away to hide it.
 - The Media tab uses a square import target. Click it to open File Explorer, or drag files onto it to import them.
@@ -20,24 +26,22 @@ All notable changes to GraceCast are listed here.
 - Switching between Go Live, Logo, Black, and Clear uses the slowest fade.
 - Preview slides are a labeled grid. The separate Preview output is gone; the live preview is the one on-screen view.
 - Theme background media choices show a preview of each image or video.
-- Scripture verses have no checkboxes. Click a verse to select it. Ctrl+click to select more. Double-click a verse to add it to the schedule.
 - Slide and song background choices show a preview of each image or video.
-- Right-click a song in the schedule to update it or change its background. Scripture items do not get that menu.
-- Right-click a preview slide to delete it, or press Delete to remove the selected preview slide.
-- Double-clicking a Bible verse on the schedule no longer opens an edit field. Scripture text stays as added.
-- New opens the song editor on the new song. The lyrics start with Title and Verse 1.
+- Scripture verses have no checkboxes. Click a verse to select it. Ctrl+click to select more. Double-click a verse to add it to the schedule.
 - Enter in the song editor keeps the cursor in place. A blank line starts a new slide, and a section name plus Enter starts that section.
 - Preview slides and their text resize with the Preview tab.
 - The live slide list shows a song part name once, then only the lyrics until the next part.
-- Output fills an ultra-wide screen. Backgrounds and the logo cover the side areas that used to stay black.
 - In dark mode, every screen in the projector display list stays readable.
 - Preview chorus slides use the same red as Chorus in the song editor.
-- Double-click a schedule item to send it to the output. Right-click a song or presentation to update it.
 - Scripture titles show the verse. The Bible version stays under the passage, and Themes → Scriptures sets the title size, font, and color for that verse title and version.
-- Videos load in byte ranges and play continuously. The operator and output screens refresh at the display rate.
+
+### Bugs fixed
+
+- Leaving the logo for a schedule item now fades in the whole slide, background and text together.
 - Switching to another schedule item keeps the output full screen and fades to the new item at the slowest speed.
-- While the logo is on screen, selecting a schedule item shows a Live button next to Clear. Live fades that item onto the output at the slowest speed.
-- Leaving the logo for a schedule item fades in the whole slide, background and text together.
+- Videos load in byte ranges and play continuously. The operator and output screens refresh at the display rate.
+- Output fills an ultra-wide screen. Backgrounds and the logo cover the side areas that used to stay black.
+- Double-clicking a Bible verse on the schedule no longer opens an edit field. Scripture text stays as added.
 
 ## 1.2.0 - 2026-12-22
 
