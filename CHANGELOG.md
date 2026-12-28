@@ -28,6 +28,7 @@ All notable changes to GraceCast are listed here.
 - Preview chorus slides use the same red as Chorus in the song editor.
 - Double-click a schedule item to send it to the output. Right-click a song or presentation to update it.
 - Scripture titles show the verse. The Bible version stays under the passage, and Themes → Scriptures sets the title size, font, and color for that verse title and version.
+- Videos load in byte ranges and play continuously. The operator and output screens refresh at the display rate.
 
 ## 1.2.0 - 2026-12-22
 

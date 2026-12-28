@@ -123,6 +123,8 @@ function Clip({
       muted={!transport || !hear}
       loop={shouldLoop}
       playsInline
+      preload="auto"
+      disablePictureInPicture
     />
   );
 }

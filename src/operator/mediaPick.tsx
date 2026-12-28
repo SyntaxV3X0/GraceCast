@@ -5,7 +5,7 @@ import type { MediaItem } from "../core/types";
 export function MediaThumb({ item }: { item: MediaItem }) {
   const src = mediaSrc(item.filename);
   return item.kind === "video"
-    ? <video src={src} muted preload="metadata" />
+    ? <video src={src} muted playsInline preload="metadata" />
     : <img src={src} alt="" />;
 }
 

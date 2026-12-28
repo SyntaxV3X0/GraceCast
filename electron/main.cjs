@@ -1,14 +1,17 @@
-const { app, BrowserWindow, ipcMain, Menu, screen, dialog, protocol, net, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, Menu, screen, dialog, protocol, powerSaveBlocker, shell } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const { pathToFileURL } = require("url");
+const { Readable } = require("stream");
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "media", privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+app.commandLine.appendSwitch("enable-gpu-rasterization");
+app.commandLine.appendSwitch("enable-zero-copy");
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
 app.setPath("userData", path.join(app.getPath("appData"), "sanctuary-present"));
 
 const isDev = !app.isPackaged;
@@ -20,6 +23,78 @@ let operator = null;
 let output = null;
 let liveState = null;
 let outputDisplayId = null;
+let playbackBlocker = null;
+
+const MEDIA_TYPES = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+};
+
+function parseByteRange(header, size) {
+  if (!header) return null;
+  const match = /^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$/i.exec(String(header));
+  if (!match) return null;
+  const startText = match[1];
+  const endText = match[2];
+  if (startText === "" && endText === "") return null;
+  if (size === 0) return "unsatisfiable";
+  let start;
+  let end;
+  if (startText === "") {
+    const suffix = Number(endText);
+    if (!Number.isFinite(suffix) || suffix <= 0) return "unsatisfiable";
+    start = Math.max(0, size - suffix);
+    end = size - 1;
+  } else {
+    start = Number(startText);
+    end = endText === "" ? size - 1 : Math.min(Number(endText), size - 1);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start >= size || end < start) return "unsatisfiable";
+  }
+  return { start, end };
+}
+
+function serveMedia(file, request) {
+  if (!fs.existsSync(file)) return new Response("not found", { status: 404 });
+  const stat = fs.statSync(file);
+  const type = MEDIA_TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
+  const headers = new Headers({
+    "Accept-Ranges": "bytes",
+    "Content-Type": type,
+    "Cache-Control": "no-cache",
+  });
+  const range = parseByteRange(request.headers.get("Range"), stat.size);
+  if (range === "unsatisfiable") {
+    headers.set("Content-Range", `bytes */${stat.size}`);
+    return new Response(null, { status: 416, headers });
+  }
+  const start = range ? range.start : 0;
+  const end = range ? range.end : Math.max(0, stat.size - 1);
+  const length = stat.size === 0 ? 0 : end - start + 1;
+  headers.set("Content-Length", String(length));
+  if (range) headers.set("Content-Range", `bytes ${start}-${end}/${stat.size}`);
+  if (request.method === "HEAD" || length === 0) {
+    return new Response(null, { status: range ? 206 : 200, headers });
+  }
+  const stream = fs.createReadStream(file, { start, end });
+  return new Response(Readable.toWeb(stream), { status: range ? 206 : 200, headers });
+}
+
+function keepPlaybackAwake(on) {
+  if (on) {
+    if (playbackBlocker === null || !powerSaveBlocker.isStarted(playbackBlocker)) {
+      playbackBlocker = powerSaveBlocker.start("prevent-display-sleep");
+    }
+    return;
+  }
+  if (playbackBlocker !== null && powerSaveBlocker.isStarted(playbackBlocker)) powerSaveBlocker.stop(playbackBlocker);
+  playbackBlocker = null;
+}
 
 const STORAGE = new Set(["songs", "presentations", "media", "themes", "services", "settings"]);
 
@@ -153,12 +228,14 @@ function notifyOutput() {
 function destroyOutput() {
   if (!output || output.isDestroyed()) {
     output = null;
+    keepPlaybackAwake(false);
     notifyOutput();
     return;
   }
   const win = output;
   output = null;
   win.destroy();
+  keepPlaybackAwake(false);
   notifyOutput();
 }
 
@@ -185,8 +262,9 @@ function ensureOutput() {
       backgroundThrottling: false,
     },
   });
-  output.on("closed", () => { output = null; notifyOutput(); });
+  output.on("closed", () => { output = null; keepPlaybackAwake(false); notifyOutput(); });
   output.webContents.on("did-finish-load", () => revealOutput());
+  keepPlaybackAwake(true);
   notifyOutput();
   loadUrl(output, "output");
   return output;
@@ -200,8 +278,7 @@ app.whenReady().then(() => {
     if (!filename || filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       return new Response("bad path", { status: 400 });
     }
-    const file = path.join(mediaDir(), filename);
-    return net.fetch(pathToFileURL(file).href);
+    return serveMedia(path.join(mediaDir(), filename), request);
   });
 
   ipcMain.on("window:minimize", () => operator?.minimize());

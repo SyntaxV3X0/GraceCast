@@ -310,7 +310,7 @@ export function Columns() {
                   }}
                 >
                   {startsSection && look.letter && <i className="thumb-mark">{look.letter}</i>}
-                  {page.mediaUrl && page.kind === "video" && <video className="thumb-media" src={page.mediaUrl} muted />}
+                  {page.mediaUrl && page.kind === "video" && <video className="thumb-media" src={page.mediaUrl} muted playsInline preload="metadata" />}
                   {page.mediaUrl && page.kind !== "video" && page.kind !== "image" && <img className="thumb-media dim" src={page.mediaUrl} alt="" />}
                   <span className="thumb-copy">
                     {page.kind !== "lyrics" && page.title && <b>{page.title}</b>}
