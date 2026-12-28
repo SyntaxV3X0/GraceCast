@@ -26,6 +26,7 @@ All notable changes to GraceCast are listed here.
 - Output fills an ultra-wide screen. Backgrounds and the logo cover the side areas that used to stay black.
 - In dark mode, every screen in the projector display list stays readable.
 - Preview chorus slides use the same red as Chorus in the song editor.
+- Double-click a schedule item to send it to the output. Right-click a song or presentation to update it.
 
 ## 1.2.0 - 2026-12-22
 

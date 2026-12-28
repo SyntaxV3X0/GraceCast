@@ -189,9 +189,9 @@ export function Columns() {
               key={entry.id}
               className={`song-row${entry.id === store.previewItemId ? " on" : ""}${entry.id === store.editingItemId ? " editing" : ""}`}
               onClick={() => store.selectItem(entry.id)}
-              onDoubleClick={() => { if (entry.type !== "scripture") store.openScheduleItem(entry.id); }}
+              onDoubleClick={() => store.goLive(entry.id, 0)}
               onContextMenu={(event: MouseEvent) => {
-                if (entry.type !== "song") return;
+                if (entry.type !== "song" && entry.type !== "presentation") return;
                 event.preventDefault();
                 store.selectItem(entry.id);
                 setSongMenu({
@@ -200,7 +200,7 @@ export function Columns() {
                   id: entry.id,
                 });
               }}
-              title={entry.type === "song" ? "Right-click to update or change background" : entry.type === "scripture" ? "Bible verses stay as added" : "Double-click to edit"}
+              title={entry.type === "song" ? "Double-click to send to output. Right-click to update or change background" : entry.type === "presentation" ? "Double-click to send to output. Right-click to update" : "Double-click to send to output"}
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => { event.stopPropagation(); acceptDrop(event, entry.id); }}
             >
@@ -230,7 +230,9 @@ export function Columns() {
         {songMenu && (
           <div className="context-menu" style={{ left: songMenu.x, top: songMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
             <button type="button" onClick={() => { store.openScheduleItem(songMenu.id); setSongMenu(null); }}>Update</button>
-            <button type="button" onClick={() => { setSongBackground(songMenu.id); setSongMenu(null); }}>Change background</button>
+            {store.service?.items.find((entry) => entry.id === songMenu.id)?.type === "song" && (
+              <button type="button" onClick={() => { setSongBackground(songMenu.id); setSongMenu(null); }}>Change background</button>
+            )}
           </div>
         )}
         {songBackground && (
