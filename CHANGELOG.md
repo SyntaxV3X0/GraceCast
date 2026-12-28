@@ -23,6 +23,7 @@ All notable changes to GraceCast are listed here.
 - Enter in the song editor keeps the cursor in place. A blank line starts a new slide, and a section name plus Enter starts that section.
 - Preview slides and their text resize with the Preview tab.
 - The live slide list shows a song part name once, then only the lyrics until the next part.
+- Output fills an ultra-wide screen. Backgrounds and the logo cover the side areas that used to stay black.
 
 ## 1.2.0 - 2026-12-22
 

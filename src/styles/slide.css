@@ -62,6 +62,19 @@
 .kicker { letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; font-weight: 700; margin-bottom: 0.35em; }
 .title { font-weight: 720; line-height: 1.05; margin-bottom: 0.2em; }
 .cite { margin-top: 0.6em; font-size: 28px; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.7; }
+.audience .copy {
+  left: max(8%, calc((var(--stage-w, 1920px) - 1920px) / 2 + 153.6px));
+  right: max(8%, calc((var(--stage-w, 1920px) - 1920px) / 2 + 153.6px));
+  top: 97px;
+  bottom: 97px;
+}
+.audience .lower {
+  left: max(72px, calc((var(--stage-w, 1920px) - 1920px) / 2 + 72px));
+  right: max(72px, calc((var(--stage-w, 1920px) - 1920px) / 2 + 72px));
+}
+.audience .timer-chip {
+  right: max(56px, calc((var(--stage-w, 1920px) - 1920px) / 2 + 56px));
+}
 .lower {
   position: absolute; left: 72px; right: 72px; bottom: 64px;
   border-radius: 22px; padding: 22px 32px;

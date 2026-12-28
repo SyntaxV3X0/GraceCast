@@ -2,22 +2,34 @@ import { useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type
 import { formatClock, timerRemaining } from "./slides";
 import type { OutputSlide, OutputState, OutputTheme, TransitionStyle } from "./types";
 
-function useScale() {
+function useScale(fill: boolean) {
   const ref = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.2);
+  const [box, setBox] = useState({ scale: 0.2, width: 1920, height: 1080 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => {
-      const next = Math.min(el.clientWidth / 1920, el.clientHeight / 1080);
-      setScale(Number.isFinite(next) && next > 0 ? next : 0.2);
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (!fill) {
+        const next = Math.min(width / 1920, height / 1080);
+        setBox({ scale: Number.isFinite(next) && next > 0 ? next : 0.2, width: 1920, height: 1080 });
+        return;
+      }
+      const scale = height > 0 ? height / 1080 : 0.2;
+      const designWidth = scale > 0 ? width / scale : 1920;
+      setBox({
+        scale: Number.isFinite(scale) && scale > 0 ? scale : 0.2,
+        width: Number.isFinite(designWidth) && designWidth > 0 ? designWidth : 1920,
+        height: 1080,
+      });
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
-  return { ref, scale };
+  }, [fill]);
+  return { ref, ...box };
 }
 
 function useNow(running: boolean) {
@@ -161,6 +173,7 @@ function SlideBody({
   volume,
   muted,
   audible,
+  fit,
 }: {
   theme: OutputTheme;
   slide: OutputSlide | null;
@@ -170,16 +183,18 @@ function SlideBody({
   volume: number;
   muted: boolean;
   audible: boolean;
+  fit: "contain" | "cover";
 }) {
   if (!slide) return null;
   const fullBleed = slide.kind === "image" || slide.kind === "video";
+  const mediaFit = fullBleed ? `media ${fit}` : "media cover dim";
   const showText = !fullBleed && (slide.title || slide.lines.some(Boolean) || slide.reference);
   return (
     <>
       {slide.mediaUrl && slide.mediaKind === "video" && (
         <Clip
           key={slide.mediaUrl}
-          className={fullBleed ? "media contain" : "media cover dim"}
+          className={mediaFit}
           src={slide.mediaUrl}
           transport={transport}
           playing={playing}
@@ -190,7 +205,7 @@ function SlideBody({
         />
       )}
       {slide.mediaUrl && slide.mediaKind !== "video" && (
-        <img className={fullBleed ? "media contain" : "media cover dim"} src={slide.mediaUrl} alt="" />
+        <img className={mediaFit} src={slide.mediaUrl} alt="" />
       )}
       {showText && (() => {
         const vertical = Math.min(100, Math.max(0, theme.vertical ?? 50));
@@ -314,32 +329,34 @@ function RevealPlate({ plate }: { plate?: CSSProperties }) {
   return <div className="reveal-plate" style={plate} aria-hidden />;
 }
 
-function HeldLayer({ frame, className, theme, clip, ms, plate }: {
+function HeldLayer({ frame, className, theme, clip, ms, plate, fit }: {
   frame: HeldFrame;
   className: string;
   theme: OutputTheme;
   clip: { transport: boolean; playing: boolean; loop: boolean; volume: number; muted: boolean; audible: boolean };
   ms: string;
   plate?: CSSProperties;
+  fit: "contain" | "cover";
 }) {
   if (frame.kind === "live") {
     return (
       <div className={className} style={{ ["--slide-ms" as string]: ms, ...plate }}>
         <RevealPlate plate={plate} />
         {plate && theme.backgroundUrl && <div className="scrim" />}
-        <SlideBody theme={theme} slide={frame.slide} {...clip} />
+        <SlideBody theme={theme} slide={frame.slide} fit={fit} {...clip} />
       </div>
     );
   }
   return (
     <div className={className} style={{ ["--slide-ms" as string]: ms, background: "#000" }}>
-      {frame.kind === "logo" && frame.logoUrl && <img className="media contain" src={frame.logoUrl} alt="" />}
+      {frame.kind === "logo" && frame.logoUrl && <img className={`media ${fit}`} src={frame.logoUrl} alt="" />}
     </div>
   );
 }
 
 export function Stage({ state, audience = false, transport = false }: { state: OutputState; audience?: boolean; transport?: boolean }) {
-  const { ref, scale } = useScale();
+  const { ref, scale, width, height } = useScale(audience);
+  const fit = audience ? "cover" : "contain";
   const now = useNow(state.timer.running);
   const page = state.pages[state.pageIndex] ?? null;
   const theme = state.theme;
@@ -416,9 +433,9 @@ export function Stage({ state, audience = false, transport = false }: { state: O
   const lyricPan = Boolean(pan && leaving?.kind === "live" && view.startsWith("live") && isTextSlide(leaving.slide) && isTextSlide(page));
   const plate = reveal && leaving ? coverPlate(theme, view === "black" || view === "logo") : undefined;
   return (
-    <div className="frame" ref={ref}>
-      <div className="pixel" style={{ transform: `scale(${scale})` }}>
-        <div className="slide-root" style={{ background: view === "black" || view === "logo" ? "#000" : theme.background, fontFamily: theme.fontFamily }}>
+    <div className={audience ? "frame audience" : "frame"} ref={ref} style={{ ["--stage-w" as string]: `${width}px` }}>
+      <div className="pixel" style={{ width, height, marginLeft: -width / 2, marginTop: -height / 2, transform: `scale(${scale})` }}>
+        <div className="slide-root" style={{ width, height, background: view === "black" || view === "logo" ? "#000" : theme.background, fontFamily: theme.fontFamily }}>
           {showProgram && <Backdrop theme={theme} {...clip} />}
           {showProgram && (theme.backgroundUrl || page?.mediaUrl) && <div className="scrim" />}
           {lyricPan && pan && (
@@ -426,18 +443,18 @@ export function Stage({ state, audience = false, transport = false }: { state: O
               <LyricPan theme={theme} current={page} previous={leaving?.slide ?? null} pan={pan} ms={ms} />
             </div>
           )}
-          {!lyricPan && leaving && <HeldLayer frame={leaving} className={clearFade ? "slide-layer anim-fade-out" : exitClass} theme={theme} clip={clip} ms={ms} plate={reveal && leaving.kind === "live" ? coverPlate(theme, false) : undefined} />}
+          {!lyricPan && leaving && <HeldLayer frame={leaving} className={clearFade ? "slide-layer anim-fade-out" : exitClass} theme={theme} clip={clip} ms={ms} fit={fit} plate={reveal && leaving.kind === "live" ? coverPlate(theme, false) : undefined} />}
           {!lyricPan && showLiveLayer && (
             <div key={view} className={view.startsWith("live") ? enterClass : "slide-layer"} style={{ ["--slide-ms" as string]: ms, ...plate }} onAnimationEnd={reveal ? onRevealEnd : undefined}>
               <RevealPlate plate={plate} />
               {plate && theme.backgroundUrl && view.startsWith("live") && <div className="scrim" />}
-              <SlideBody theme={theme} slide={page} {...clip} />
+              <SlideBody theme={theme} slide={page} fit={fit} {...clip} />
             </div>
           )}
           {(view === "black" || view === "logo") && (
             <div key={view} className={enterClass} style={{ ["--slide-ms" as string]: ms, background: "#000" }} onAnimationEnd={reveal ? onRevealEnd : undefined}>
               <RevealPlate plate={plate} />
-              {view === "logo" && state.logoUrl && <img className="media contain" src={state.logoUrl} alt="" />}
+              {view === "logo" && state.logoUrl && <img className={`media ${fit}`} src={state.logoUrl} alt="" />}
             </div>
           )}
           {clearFade && (
